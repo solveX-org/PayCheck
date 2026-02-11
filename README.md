@@ -1,36 +1,137 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PayCheck
 
-## Getting Started
+**Is your salary offer fair?** PayCheck cross-references live UK job listings from Adzuna and Reed to tell you whether your offer is below market, market-aligned, or above market — in seconds.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+- Real-time salary data pulled from two independent sources (Adzuna + Reed)
+- Merged market band (p25 / median / p75) from both APIs
+- Visual comparison bar with three states: below market, at market, above market (inversed)
+- Contextual negotiation insight tailored to your position in the market
+- Market Trends page with top UK tech roles and high-growth cities
+- Methodology page explaining data sourcing, calculations, and the verdict engine
+- Light / dark mode with class-based theming
+- Fully responsive — mobile, tablet, desktop
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript 5 |
+| Styling | Tailwind CSS v4 |
+| Data sources | Adzuna Jobs API, Reed Jobs API |
+| Runtime | Node.js 20+ |
+
+---
+
+## Project Structure
+
+```
+paycheck/
+├── app/
+│   ├── api/paycheck/route.ts   # API endpoint — fetches both APIs in parallel
+│   ├── market-trends/page.tsx  # Market Trends page
+│   ├── methodology/page.tsx    # Methodology page
+│   ├── globals.css             # Tailwind v4 theme tokens
+│   ├── layout.tsx              # Root layout + dark-mode anti-flash script
+│   └── page.tsx                # Home page (salary checker)
+├── components/
+│   ├── Nav.tsx                 # Navigation + dark mode toggle
+│   ├── Footer.tsx              # Footer with data-source links
+│   ├── SalaryForm.tsx          # Role / city / salary input form
+│   ├── SalaryResult.tsx        # Results card, comparison bar, contextual insight
+│   └── MethodologyToc.tsx      # Scroll-tracking sidebar ToC (client component)
+├── lib/
+│   ├── adzuna.ts               # Adzuna API client + in-memory cache (24h TTL)
+│   ├── reed.ts                 # Reed API client + in-memory cache (24h TTL)
+│   ├── salary.ts               # Band merging, verdict logic, contextual insights
+│   └── cities.ts               # Supported UK cities list
+├── types/
+│   └── index.ts                # Shared TypeScript interfaces
+├── .env.example                # Required environment variables (copy → .env.local)
+└── DEPLOY.md                   # DigitalOcean deployment guide
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local Development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites
 
-## Learn More
+- Node.js 20 or later
+- npm 10 or later
+- Adzuna API credentials — [register here](https://developer.adzuna.com)
+- Reed API key — [register here](https://www.reed.co.uk/developers/jobseeker)
 
-To learn more about Next.js, take a look at the following resources:
+### Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+# 1. Clone the repository
+git clone <your-repo-url>
+cd paycheck
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# 2. Install dependencies
+npm install
 
-## Deploy on Vercel
+# 3. Configure environment variables
+cp .env.example .env.local
+# Edit .env.local and fill in your API keys
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# 4. Start the development server
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000) to see the app.
+
+### Available Scripts
+
+```bash
+npm run dev      # Start development server with hot reload
+npm run build    # Production build
+npm run start    # Run production build locally
+npm run lint     # ESLint check
+```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `ADZUNA_APP_ID` | Yes | Your Adzuna application ID |
+| `ADZUNA_APP_KEY` | Yes | Your Adzuna application key |
+| `REED_API_KEY` | Yes | Your Reed API key |
+
+Copy `.env.example` to `.env.local` and populate the values. **Never commit `.env.local`** — it is git-ignored.
+
+---
+
+## How It Works
+
+1. User submits a role, UK city, and salary figure
+2. The `/api/paycheck` route fires parallel requests to Adzuna and Reed
+3. Each source returns salary listings filtered for valid min/max values
+4. Midpoints are computed per listing; p25 and p75 are derived from the distribution
+5. Both bands are averaged into a merged band; the verdict is computed against that band
+6. The response includes the verdict, p25/p75/median figures, explanation, contextual insight, and per-source ranges
+
+---
+
+## Deployment
+
+See [DEPLOY.md](./DEPLOY.md) for the full DigitalOcean deployment guide.
+
+---
+
+## Data Sources
+
+Salary data is sourced in real-time from:
+- **[Adzuna](https://www.adzuna.co.uk)** — UK job listings API
+- **[Reed](https://www.reed.co.uk)** — UK job listings API
+
+Results are for informational purposes only and reflect current market listings, not guaranteed compensation ranges.
