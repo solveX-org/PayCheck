@@ -1,26 +1,40 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Class-based dark mode */
+@variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: #13ec5b;
+  --color-primary-dark: #0ec44c;
+  /* bg-dark is used for intentionally dark CTA accent cards */
+  --color-bg-dark: #020617;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Light mode (default) */
+:root {
+  --bg: #f6f8f6;
+  --fg: #0f172a;
+  --muted: #64748b;
+}
+
+/* Dark mode — clean slate, no dark-green */
+.dark {
+  --bg: #020617;
+  --fg: #f1f5f9;
+  --muted: #94a3b8;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+/* Subtle gradient mesh for hero section */
+.bg-mesh {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(19, 236, 91, 0.07) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, rgba(19, 236, 91, 0.07) 0px, transparent 50%);
 }
