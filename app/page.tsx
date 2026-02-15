@@ -28,6 +28,8 @@ export default function Home() {
         return;
       }
       setState({ status: 'success', data, salary, role, city });
+      const w = window as Window & { gtag?: (cmd: string, event: string, params?: Record<string, unknown>) => void };
+      w.gtag?.('event', 'salary_analyzed', { role, city, salary });
     } catch {
       setState({ status: 'error', message: 'Network error. Please try again.' });
     }

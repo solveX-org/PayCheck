@@ -186,6 +186,11 @@ export default function SalaryResult({ result, salary, onReset }: SalaryResultPr
           </div>
         </div>
 
+        {/* Apprenticeship note */}
+        <p className="mt-3 text-xs text-slate-400 dark:text-slate-500 italic">
+          Entry-level figures are inclusive of Apprenticeship roles.
+        </p>
+
         {/* Contextual Insight */}
         <div className="mt-4 pt-5 border-t border-slate-100 dark:border-slate-800">
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">

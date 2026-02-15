@@ -26,6 +26,11 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
     return Object.keys(next).length === 0;
   }
 
+  function fireEvent(name: string, params?: Record<string, unknown>) {
+    const w = window as Window & { gtag?: (cmd: string, event: string, params?: Record<string, unknown>) => void };
+    w.gtag?.('event', name, params);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
@@ -121,6 +126,10 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
               type="number"
               value={salary}
               onChange={(e) => setSalary(e.target.value)}
+              onBlur={() => {
+                const val = Number(salary);
+                if (val > 0) fireEvent('salary_inputted', { value: val });
+              }}
               placeholder="65,000"
               min="1"
               disabled={isLoading}
@@ -135,6 +144,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
       <button
         type="submit"
         disabled={isLoading}
+        onClick={() => fireEvent('check_clicked')}
         className="group w-full md:w-auto md:px-12 py-4 bg-primary hover:brightness-95 text-slate-900 font-extrabold text-base rounded-xl transition-all flex items-center justify-center gap-3 shadow-lg shadow-primary/30 mx-auto disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {isLoading ? 'Checking…' : 'Check Salary Benchmark'}
