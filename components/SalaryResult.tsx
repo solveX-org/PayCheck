@@ -200,6 +200,31 @@ export default function SalaryResult({ result, salary, onReset }: SalaryResultPr
         </div>
       </div>
 
+      {/* Cross-link CTA */}
+      <a
+        href="https://cityjob.solvexng.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group flex items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary/50 dark:hover:border-primary/50 rounded-xl px-6 py-5 transition-all shadow-sm hover:shadow-md hover:shadow-primary/5"
+      >
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary mb-1">Want to go further?</p>
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            Check if this job is in demand in your city
+          </p>
+        </div>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          className="size-5 text-primary shrink-0 group-hover:translate-x-1 transition-transform"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+        </svg>
+      </a>
+
       {/* Actions */}
       <div className="flex flex-col md:flex-row gap-4 justify-center">
         <button
