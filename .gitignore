@@ -42,6 +42,9 @@ next-env.d.ts
 # design assets (Figma/Stitch exports, not needed in repo)
 /design
 
+# source image assets (processed files live in public/)
+/img
+
 # Claude Code internals
 .claude/
 CLAUDE.md
