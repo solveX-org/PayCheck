@@ -1,4 +1,20 @@
-import type { SalaryBand, PaycheckResponse } from '@/types';
+import type {
+  SalaryBand,
+  PaycheckResponse,
+  ConfidenceMetrics,
+  ExperienceAnalysis,
+  ExperienceBreakdown,
+  SeniorityLevel,
+  WorkMode,
+  WorkModeAnalysis,
+  WorkModeBreakdown,
+} from '@/types';
+import { detectExperienceLevel } from './experience-detector';
+import { detectWorkMode } from './work-mode-detector';
+import { analyzeSkillPremiums } from './skill-premium-analyzer';
+import { analyzeTotalCompensation } from './total-comp-calculator';
+import type { AdzunaBandResult } from './adzuna';
+import type { ReedBandResult } from './reed';
 
 export function formatGBP(amount: number): string {
   return new Intl.NumberFormat('en-GB', {
@@ -9,16 +25,35 @@ export function formatGBP(amount: number): string {
 }
 
 export function mergeBands(
-  adzuna: SalaryBand | null,
-  reed: SalaryBand | null
+  adzuna: AdzunaBandResult | null,
+  reed: ReedBandResult | null
 ): SalaryBand | null {
-  if (adzuna && reed) {
+  const adzunaBand = adzuna?.band;
+  const reedBand = reed?.band;
+
+  if (adzunaBand && reedBand) {
     return {
-      p25: Math.round((adzuna.p25 + reed.p25) / 2),
-      p75: Math.round((adzuna.p75 + reed.p75) / 2),
+      p25: Math.round((adzunaBand.p25 + reedBand.p25) / 2),
+      p75: Math.round((adzunaBand.p75 + reedBand.p75) / 2),
+      metadata: {
+        jobCount:
+          (adzunaBand.metadata?.jobCount || 0) +
+          (reedBand.metadata?.jobCount || 0),
+        relevanceScore:
+          [
+            adzunaBand.metadata?.relevanceScore,
+            reedBand.metadata?.relevanceScore,
+          ]
+            .filter((s): s is number => s !== undefined)
+            .reduce((a, b) => a + b, 0) /
+            [
+              adzunaBand.metadata?.relevanceScore,
+              reedBand.metadata?.relevanceScore,
+            ].filter((s): s is number => s !== undefined).length || undefined,
+      },
     };
   }
-  return adzuna ?? reed ?? null;
+  return adzunaBand ?? reedBand ?? null;
 }
 
 function buildContextualInsight(
@@ -53,60 +88,203 @@ function buildContextualInsight(
   return `Your offer of ${salaryFmt} is in the upper portion of the market range for ${role} in ${city} (${rangeStr}). This is a competitive offer — if equity, bonus, or remote flexibility are also on the table, the total package is likely well above the ${medianFmt} median.`;
 }
 
+function buildConfidenceMetrics(
+  adzunaResult: AdzunaBandResult | null,
+  reedResult: ReedBandResult | null,
+  merged: SalaryBand | null
+): ConfidenceMetrics {
+  return {
+    totalJobs: merged?.metadata?.jobCount || 0,
+    adzunaJobs: adzunaResult?.band?.metadata?.jobCount || 0,
+    reedJobs: reedResult?.band?.metadata?.jobCount || 0,
+    relevanceScore: merged?.metadata?.relevanceScore || 0,
+  };
+}
+
+function analyzeExperienceLevels(
+  jobs: Array<{ title: string; description?: string; midpoint: number }>,
+  userJobDescription?: string
+): ExperienceAnalysis | null {
+  if (jobs.length === 0) return null;
+
+  // Detect experience from user's JD (if provided)
+  let detected = null;
+  if (userJobDescription) {
+    detected = detectExperienceLevel('', userJobDescription);
+  }
+
+  // Analyze seniority distribution across all jobs
+  const seniorityBreakdown: Record<
+    SeniorityLevel,
+    { count: number; salaries: number[] }
+  > = {
+    Junior: { count: 0, salaries: [] },
+    'Mid-Level': { count: 0, salaries: [] },
+    Senior: { count: 0, salaries: [] },
+    Lead: { count: 0, salaries: [] },
+    Principal: { count: 0, salaries: [] },
+    Unknown: { count: 0, salaries: [] },
+  };
+
+  for (const job of jobs) {
+    const exp = detectExperienceLevel(job.title, job.description);
+    seniorityBreakdown[exp.seniority].count++;
+    seniorityBreakdown[exp.seniority].salaries.push(job.midpoint);
+  }
+
+  // Convert to array format
+  const breakdown: ExperienceBreakdown[] = Object.entries(seniorityBreakdown)
+    .filter(([_, data]) => data.count > 0)
+    .map(([seniority, data]) => ({
+      seniority: seniority as SeniorityLevel,
+      count: data.count,
+      avgSalary: Math.round(
+        data.salaries.reduce((a, b) => a + b, 0) / data.salaries.length
+      ),
+    }))
+    .sort((a, b) => b.avgSalary - a.avgSalary); // Sort by salary DESC
+
+  return { detected, breakdown };
+}
+
+function analyzeWorkModeDistribution(
+  jobs: Array<{ title: string; description?: string; midpoint: number }>,
+  userJobDescription?: string
+): WorkModeAnalysis | null {
+  if (jobs.length < 5) return null; // Need minimum jobs
+
+  // Detect work mode from user's JD
+  let detectedMode: WorkMode | null = null;
+  if (userJobDescription) {
+    const { mode } = detectWorkMode(userJobDescription);
+    detectedMode = mode !== 'Unknown' ? mode : null;
+  }
+
+  // Group jobs by work mode
+  const modeGroups: Record<WorkMode, number[]> = {
+    Remote: [],
+    Hybrid: [],
+    Onsite: [],
+    Unknown: [],
+  };
+
+  for (const job of jobs) {
+    const text = job.description
+      ? `${job.title} ${job.description}`
+      : job.title;
+    const { mode } = detectWorkMode(text);
+    modeGroups[mode].push(job.midpoint);
+  }
+
+  // Calculate percentiles for each mode (if enough data)
+  const breakdown: WorkModeBreakdown[] = [];
+
+  for (const [mode, salaries] of Object.entries(modeGroups)) {
+    if (salaries.length < 3) continue; // Skip if not enough data
+
+    const sorted = [...salaries].sort((a, b) => a - b);
+    const p25Index = Math.floor(sorted.length * 0.25);
+    const p75Index = Math.floor(sorted.length * 0.75);
+
+    breakdown.push({
+      mode: mode as WorkMode,
+      count: salaries.length,
+      p25: sorted[p25Index],
+      p75: sorted[Math.min(p75Index, sorted.length - 1)],
+    });
+  }
+
+  // Sort by count DESC
+  breakdown.sort((a, b) => b.count - a.count);
+
+  if (breakdown.length === 0) return null;
+
+  return {
+    detected: detectedMode,
+    breakdown,
+  };
+}
+
 export function getVerdict(
   salary: number,
   band: SalaryBand,
   role: string,
   city: string,
-  adzunaBand: SalaryBand | null,
-  reedBand: SalaryBand | null
+  adzunaResult: AdzunaBandResult | null,
+  reedResult: ReedBandResult | null,
+  jobDescription?: string,
+  equity?: number,
+  bonus?: number,
+  benefits?: number
 ): PaycheckResponse {
   const { p25, p75 } = band;
   const rangeStr = `${formatGBP(p25)} – ${formatGBP(p75)}`;
   const salaryStr = formatGBP(salary);
 
   const sources = {
-    adzuna: adzunaBand
-      ? `${formatGBP(adzunaBand.p25)} – ${formatGBP(adzunaBand.p75)}`
+    adzuna: adzunaResult?.band
+      ? `${formatGBP(adzunaResult.band.p25)} – ${formatGBP(adzunaResult.band.p75)}`
       : null,
-    reed: reedBand
-      ? `${formatGBP(reedBand.p25)} – ${formatGBP(reedBand.p75)}`
+    reed: reedResult?.band
+      ? `${formatGBP(reedResult.band.p25)} – ${formatGBP(reedResult.band.p75)}`
       : null,
   };
 
   const contextualInsight = buildContextualInsight(salary, band, role, city);
 
-  if (salary < p25) {
-    return {
-      verdict: 'Below Market',
-      range: rangeStr,
-      p25,
-      p75,
-      explanation: `The typical salary for a ${role} in ${city} ranges from ${formatGBP(p25)} to ${formatGBP(p75)}. Your offer of ${salaryStr} is below the market rate.`,
-      contextualInsight,
-      sources,
-    };
-  }
+  // NEW: Build confidence metrics
+  const confidence = buildConfidenceMetrics(adzunaResult, reedResult, band);
 
-  if (salary > p75) {
-    return {
-      verdict: 'Above Market',
-      range: rangeStr,
-      p25,
-      p75,
-      explanation: `Your offer of ${salaryStr} is above the typical range for a ${role} in ${city} (${rangeStr}). This is a strong offer.`,
-      contextualInsight,
-      sources,
-    };
+  // NEW: Analyze experience levels
+  const allJobs = [
+    ...(adzunaResult?.jobs || []),
+    ...(reedResult?.jobs || []),
+  ];
+  const experienceAnalysis = analyzeExperienceLevels(allJobs, jobDescription);
+
+  // NEW: Skill premium analysis (only if JD provided)
+  const skillPremiums = jobDescription
+    ? analyzeSkillPremiums(jobDescription, allJobs)
+    : null;
+
+  // NEW: Work mode analysis
+  const workModeAnalysis = analyzeWorkModeDistribution(
+    allJobs,
+    jobDescription
+  );
+
+  // NEW: Total compensation analysis (if any total comp fields provided)
+  const totalCompensation =
+    equity !== undefined || bonus !== undefined || benefits !== undefined
+      ? analyzeTotalCompensation(salary, band, equity, bonus, benefits)
+      : null;
+
+  let verdict: 'Below Market' | 'Market-Aligned' | 'Above Market';
+  let explanation: string;
+
+  if (salary < p25) {
+    verdict = 'Below Market';
+    explanation = `The typical salary for a ${role} in ${city} ranges from ${formatGBP(p25)} to ${formatGBP(p75)}. Your offer of ${salaryStr} is below the market rate.`;
+  } else if (salary > p75) {
+    verdict = 'Above Market';
+    explanation = `Your offer of ${salaryStr} is above the typical range for a ${role} in ${city} (${rangeStr}). This is a strong offer.`;
+  } else {
+    verdict = 'Market-Aligned';
+    explanation = `Your offer of ${salaryStr} sits within the typical range for a ${role} in ${city} (${rangeStr}). This is a market-aligned offer.`;
   }
 
   return {
-    verdict: 'Market-Aligned',
+    verdict,
     range: rangeStr,
     p25,
     p75,
-    explanation: `Your offer of ${salaryStr} sits within the typical range for a ${role} in ${city} (${rangeStr}). This is a market-aligned offer.`,
+    explanation,
     contextualInsight,
     sources,
+    confidence,
+    experienceAnalysis,
+    skillPremiums,
+    workModeAnalysis,
+    totalCompensation,
   };
 }

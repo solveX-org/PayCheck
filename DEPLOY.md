@@ -160,8 +160,8 @@ npm -v
 sudo apt-get install -y git
 
 # Clone your repo
-git clone https://github.com/<your-username>/paycheck.git /var/www/paycheck
-cd /var/www/paycheck
+git clone https://github.com/<your-username>/paycheck.git /var/www/PayCheck
+cd /var/www/PayCheck
 
 # Install dependencies
 npm ci --omit=dev
@@ -179,26 +179,47 @@ npm run build
 
 ---
 
-### Step 4 — Run with PM2
+### Step 4 — Run with systemd
 
-PM2 keeps the app alive and restarts it on crashes or reboots.
+systemd keeps the app alive and restarts it on crashes or reboots.
 
 ```bash
-# Install PM2 globally
-npm install -g pm2
+# Create a systemd service file
+sudo tee /etc/systemd/system/paycheck.service > /dev/null << 'EOF'
+[Unit]
+Description=PayCheck Next.js Application
+After=network.target
 
-# Start the app
-pm2 start npm --name "paycheck" -- start
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/PayCheck
+Environment=NODE_ENV=production
+EnvironmentFile=/var/www/PayCheck/.env.local
+ExecStart=/usr/bin/npm start
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=paycheck
 
-# Save the process list so it restarts after reboot
-pm2 save
-pm2 startup   # follow the printed command to enable on boot
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Set proper permissions
+sudo chown -R www-data:www-data /var/www/PayCheck
+
+# Enable and start the service
+sudo systemctl daemon-reload
+sudo systemctl enable paycheck
+sudo systemctl start paycheck
 ```
 
 Check status:
 ```bash
-pm2 status
-pm2 logs paycheck
+sudo systemctl status paycheck
+sudo journalctl -u paycheck -f  # follow logs
 ```
 
 ---
@@ -247,30 +268,30 @@ sudo certbot --nginx -d your-domain.com -d www.your-domain.com
 ### Step 7 — Deploying updates
 
 ```bash
-cd /var/www/paycheck
+cd /var/www/PayCheck
 git pull origin main
 npm ci --omit=dev
 npm run build
-pm2 restart paycheck
+sudo systemctl restart paycheck
 ```
 
 Or create a simple deploy script:
 
 ```bash
-# /var/www/paycheck/deploy.sh
+# /var/www/PayCheck/deploy.sh
 #!/bin/bash
 set -e
-cd /var/www/paycheck
+cd /var/www/PayCheck
 git pull origin main
 npm ci --omit=dev
 npm run build
-pm2 restart paycheck
+sudo systemctl restart paycheck
 echo "Deploy complete"
 ```
 
 ```bash
 chmod +x deploy.sh
-./deploy.sh
+sudo ./deploy.sh
 ```
 
 ---
@@ -299,9 +320,15 @@ sudo ufw status
 ## Monitoring
 
 - **App Platform**: built-in metrics in the DigitalOcean dashboard (CPU, memory, requests)
-- **Droplet**: install `htop` for real-time resource usage; use `pm2 monit` for app-level metrics
+- **Droplet**: install `htop` for real-time resource usage; use `journalctl` for app logs and `systemctl` for service status
 
 ```bash
 sudo apt-get install -y htop
 htop
+
+# View app logs
+sudo journalctl -u paycheck -f
+
+# Check service status
+sudo systemctl status paycheck
 ```

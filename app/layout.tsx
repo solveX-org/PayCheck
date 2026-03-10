@@ -41,7 +41,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${manrope.variable} antialiased min-h-screen flex flex-col`}>
+      <body className={`${manrope.variable} antialiased min-h-screen flex flex-col`} suppressHydrationWarning>
         <Nav />
         <div className="flex-grow">{children}</div>
         <Footer />

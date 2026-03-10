@@ -4,7 +4,15 @@ import { useState } from 'react';
 import { UK_CITIES } from '@/lib/cities';
 
 interface SalaryFormProps {
-  onSubmit: (role: string, city: string, salary: number) => void;
+  onSubmit: (
+    role: string,
+    city: string,
+    salary: number,
+    jobDescription?: string,
+    equity?: number,
+    bonus?: number,
+    benefits?: number
+  ) => void;
   isLoading: boolean;
 }
 
@@ -12,6 +20,11 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
   const [role, setRole] = useState('');
   const [city, setCity] = useState('');
   const [salary, setSalary] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
+  const [showTotalComp, setShowTotalComp] = useState(false);
+  const [equity, setEquity] = useState('');
+  const [bonus, setBonus] = useState('');
+  const [benefits, setBenefits] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   function validate(): boolean {
@@ -22,6 +35,29 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
     if (!salary || isNaN(parsed) || parsed <= 0) {
       next.salary = 'Please enter a valid salary';
     }
+
+    // Validate total comp fields if expanded
+    if (showTotalComp) {
+      if (equity) {
+        const equityVal = Number(equity);
+        if (isNaN(equityVal) || equityVal < 0) {
+          next.equity = 'Equity must be 0 or greater';
+        }
+      }
+      if (bonus) {
+        const bonusVal = Number(bonus);
+        if (isNaN(bonusVal) || bonusVal < 0 || bonusVal > 100) {
+          next.bonus = 'Bonus must be between 0 and 100';
+        }
+      }
+      if (benefits) {
+        const benefitsVal = Number(benefits);
+        if (isNaN(benefitsVal) || benefitsVal < 0) {
+          next.benefits = 'Benefits must be 0 or greater';
+        }
+      }
+    }
+
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -34,7 +70,15 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
-    onSubmit(role.trim(), city, Number(salary));
+    onSubmit(
+      role.trim(),
+      city,
+      Number(salary),
+      jobDescription.trim() || undefined,
+      equity ? Number(equity) : undefined,
+      bonus ? Number(bonus) : undefined,
+      benefits ? Number(benefits) : undefined
+    );
   }
 
   const inputClass =
@@ -139,6 +183,151 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
           </div>
           {errors.salary && <p className="mt-1.5 text-xs text-red-500">{errors.salary}</p>}
         </div>
+      </div>
+
+      {/* Job Description (Optional) */}
+      <div className="mb-8 text-left">
+        <label htmlFor="jobDescription" className={labelClass}>
+          Job Description (Optional)
+        </label>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+          Paste the job description to get more accurate salary benchmarks based
+          on role requirements.
+        </p>
+        <textarea
+          id="jobDescription"
+          value={jobDescription}
+          onChange={(e) => setJobDescription(e.target.value)}
+          placeholder="Paste the full job description here..."
+          disabled={isLoading}
+          rows={6}
+          className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border-none rounded-lg focus:ring-2 focus:ring-primary/50 focus:outline-none text-slate-900 dark:text-white placeholder:text-slate-400 font-normal text-sm resize-y min-h-[120px] transition-all"
+        />
+      </div>
+
+      {/* Total Compensation (Collapsible) */}
+      <div className="mb-8">
+        <button
+          type="button"
+          onClick={() => setShowTotalComp(!showTotalComp)}
+          disabled={isLoading}
+          className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300 hover:text-primary dark:hover:text-primary transition-colors mb-4"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            className={`size-4 transition-transform ${showTotalComp ? 'rotate-90' : ''}`}
+          >
+            <path
+              fillRule="evenodd"
+              d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z"
+              clipRule="evenodd"
+            />
+          </svg>
+          Include Total Compensation (Optional)
+        </button>
+
+        {showTotalComp && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+            {/* Equity */}
+            <div className="text-left">
+              <label htmlFor="equity" className={labelClass}>
+                Annual Equity Value
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
+                  £
+                </span>
+                <input
+                  id="equity"
+                  type="number"
+                  value={equity}
+                  onChange={(e) => setEquity(e.target.value)}
+                  placeholder="10,000"
+                  min="0"
+                  disabled={isLoading}
+                  className={`${inputClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                  aria-invalid={!!errors.equity}
+                />
+              </div>
+              {errors.equity && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.equity}</p>
+              )}
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                RSUs, stock options, or shares
+              </p>
+            </div>
+
+            {/* Bonus */}
+            <div className="text-left">
+              <label htmlFor="bonus" className={labelClass}>
+                Bonus Percentage
+              </label>
+              <div className="relative">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 size-5 text-slate-400 pointer-events-none"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.798 7.45c.512-.67 1.135-.95 1.702-.95s1.19.28 1.702.95a.75.75 0 001.192-.91C12.637 5.55 11.596 5 10.5 5s-2.137.55-2.894 1.54A5.205 5.205 0 006.83 8H5.75a.75.75 0 000 1.5h.77a6.333 6.333 0 000 1h-.77a.75.75 0 000 1.5h1.08c.183.528.442 1.023.776 1.46.757.99 1.798 1.54 2.894 1.54s2.137-.55 2.894-1.54a.75.75 0 00-1.192-.91c-.512.67-1.135.95-1.702.95s-1.19-.28-1.702-.95a3.505 3.505 0 01-.343-.55h1.795a.75.75 0 000-1.5H8.026a4.835 4.835 0 010-1h2.224a.75.75 0 000-1.5H8.455c.098-.195.212-.38.343-.55z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <input
+                  id="bonus"
+                  type="number"
+                  value={bonus}
+                  onChange={(e) => setBonus(e.target.value)}
+                  placeholder="15"
+                  min="0"
+                  max="100"
+                  disabled={isLoading}
+                  className={`${inputClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                  aria-invalid={!!errors.bonus}
+                />
+              </div>
+              {errors.bonus && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.bonus}</p>
+              )}
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                Percentage of base salary (0-100)
+              </p>
+            </div>
+
+            {/* Benefits */}
+            <div className="text-left">
+              <label htmlFor="benefits" className={labelClass}>
+                Annual Benefits Value
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
+                  £
+                </span>
+                <input
+                  id="benefits"
+                  type="number"
+                  value={benefits}
+                  onChange={(e) => setBenefits(e.target.value)}
+                  placeholder="5,000"
+                  min="0"
+                  disabled={isLoading}
+                  className={`${inputClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
+                  aria-invalid={!!errors.benefits}
+                />
+              </div>
+              {errors.benefits && (
+                <p className="mt-1.5 text-xs text-red-500">{errors.benefits}</p>
+              )}
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                Pension, healthcare, gym, etc.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       <button

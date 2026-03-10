@@ -14,13 +14,21 @@ type State =
 export default function Home() {
   const [state, setState] = useState<State>({ status: 'idle' });
 
-  async function handleSubmit(role: string, city: string, salary: number) {
+  async function handleSubmit(
+    role: string,
+    city: string,
+    salary: number,
+    jobDescription?: string,
+    equity?: number,
+    bonus?: number,
+    benefits?: number
+  ) {
     setState({ status: 'loading' });
     try {
       const res = await fetch('/api/paycheck', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, city, salary }),
+        body: JSON.stringify({ role, city, salary, jobDescription, equity, bonus, benefits }),
       });
       const data = await res.json();
       if (!res.ok) {

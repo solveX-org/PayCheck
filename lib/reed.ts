@@ -1,15 +1,34 @@
-import type { ReedSearchResponse, SalaryBand } from '@/types';
+import type {
+  ReedSearchResponse,
+  SalaryBand,
+  WeightedSalary,
+} from '@/types';
+import { extractKeywords, calculateRelevance } from './jd-parser';
+import { computeWeightedBand } from './weighted-percentile';
 
 const MIN_LISTINGS = 5;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-const cache = new Map<string, { data: SalaryBand | null; expires: number }>();
+export interface ReedBandResult {
+  band: SalaryBand | null;
+  jobs: Array<{
+    title: string;
+    description: string;
+    midpoint: number;
+  }>;
+}
+
+const cache = new Map<
+  string,
+  { data: ReedBandResult; expires: number }
+>();
 
 export async function getSalaryBand(
   role: string,
-  city: string
-): Promise<SalaryBand | null> {
-  const key = `${role.toLowerCase()}:${city.toLowerCase()}`;
+  city: string,
+  jobDescription?: string
+): Promise<ReedBandResult> {
+  const key = `${role.toLowerCase()}:${city.toLowerCase()}:${jobDescription ? 'jd' : 'no-jd'}`;
   const cached = cache.get(key);
 
   if (cached && Date.now() < cached.expires) {
@@ -47,7 +66,8 @@ export async function getSalaryBand(
   const json: ReedSearchResponse = await res.json();
   const listings = json.results ?? [];
 
-  const midpoints = listings
+  // Collect enriched job data for analysis
+  const jobsData = listings
     .filter(
       (j) =>
         typeof j.minimumSalary === 'number' &&
@@ -55,16 +75,73 @@ export async function getSalaryBand(
         j.minimumSalary > 0 &&
         j.maximumSalary > 0
     )
-    .map((j) => (j.minimumSalary! + j.maximumSalary!) / 2);
+    .map((j) => ({
+      title: j.jobTitle,
+      description: '', // Reed doesn't provide descriptions in search results
+      midpoint: (j.minimumSalary! + j.maximumSalary!) / 2,
+    }));
+
+  // If job description is provided, use weighted percentile calculation
+  if (jobDescription) {
+    const jdKeywords = extractKeywords(jobDescription);
+
+    const weighted: WeightedSalary[] = jobsData
+      .map((j) => ({
+        midpoint: j.midpoint,
+        weight: calculateRelevance(j.title, jdKeywords),
+      }))
+      .filter((s) => s.weight > 0); // Include all jobs with any keyword match
+
+    if (weighted.length < MIN_LISTINGS) {
+      const result: ReedBandResult = { band: null, jobs: [] };
+      cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
+      return result;
+    }
+
+    const band = computeWeightedBand(weighted);
+    const bandWithMetadata: SalaryBand = {
+      ...band!,
+      metadata: {
+        jobCount: weighted.length,
+        relevanceScore:
+          weighted.reduce((sum, w) => sum + w.weight, 0) / weighted.length,
+      },
+    };
+
+    // Filter jobs to only include those with weight > 0
+    const relevantJobs = jobsData.filter((_, i) => weighted[i]?.weight > 0);
+
+    const result: ReedBandResult = {
+      band: bandWithMetadata,
+      jobs: relevantJobs,
+    };
+    cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
+    return result;
+  }
+
+  // No job description - use existing simple percentile calculation
+  const midpoints = jobsData.map((j) => j.midpoint);
 
   if (midpoints.length < MIN_LISTINGS) {
-    cache.set(key, { data: null, expires: Date.now() + CACHE_TTL_MS });
-    return null;
+    const result: ReedBandResult = { band: null, jobs: [] };
+    cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
+    return result;
   }
 
   const band = computeBand(midpoints);
-  cache.set(key, { data: band, expires: Date.now() + CACHE_TTL_MS });
-  return band;
+  const bandWithMetadata: SalaryBand = {
+    ...band,
+    metadata: {
+      jobCount: midpoints.length,
+    },
+  };
+
+  const result: ReedBandResult = {
+    band: bandWithMetadata,
+    jobs: jobsData,
+  };
+  cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
+  return result;
 }
 
 function computeBand(midpoints: number[]): SalaryBand {
