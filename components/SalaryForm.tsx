@@ -228,7 +228,11 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
           Include Total Compensation (Optional)
         </button>
 
-        {showTotalComp && (
+        <div
+          className={`overflow-hidden transition-all duration-300 ease-in-out ${
+            showTotalComp ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
             {/* Equity */}
             <div className="text-left">
@@ -327,7 +331,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
               </p>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       <button

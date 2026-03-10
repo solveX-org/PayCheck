@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import SalaryForm from '@/components/SalaryForm';
 import SalaryResult from '@/components/SalaryResult';
+import SalaryResultSkeleton from '@/components/SalaryResultSkeleton';
 import type { PaycheckResponse } from '@/types';
 
 type State =
@@ -63,6 +64,22 @@ export default function Home() {
     );
   }
 
+  if (state.status === 'loading') {
+    return (
+      <main className="max-w-3xl mx-auto px-4 py-12">
+        <div className="text-center mb-10">
+          <p className="text-xs font-bold uppercase tracking-widest text-primary/80 mb-2">
+            Analyzing Your Salary...
+          </p>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">
+            Comparing against live market data
+          </p>
+        </div>
+        <SalaryResultSkeleton />
+      </main>
+    );
+  }
+
   return (
     <main className="bg-mesh flex-grow flex items-center justify-center px-6 py-16 relative overflow-hidden">
       {/* Background blobs */}
@@ -89,7 +106,7 @@ export default function Home() {
         <div className="bg-white dark:bg-slate-900/50 backdrop-blur-sm border border-slate-200 dark:border-slate-800 p-8 md:p-10 rounded-xl shadow-xl shadow-slate-200/50 dark:shadow-none">
           <SalaryForm
             onSubmit={handleSubmit}
-            isLoading={state.status === 'loading'}
+            isLoading={false}
           />
           {state.status === 'error' && (
             <div

@@ -163,7 +163,156 @@ export default function MethodologyPage() {
               </p>
             </section>
 
-            {/* Section 3: Verdict Engine */}
+            {/* Section 3: Job Description Weighting */}
+            <section id="job-description">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-5">
+                    <path fillRule="evenodd" d="M4.125 3C3.089 3 2.25 3.84 2.25 4.875V18a3 3 0 0 0 3 3h15a3 3 0 0 1-3-3V4.875C17.25 3.839 16.41 3 15.375 3H4.125ZM12 9.75a.75.75 0 0 0 0 1.5h1.5a.75.75 0 0 0 0-1.5H12Zm-.75-2.25a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 0 1.5H12a.75.75 0 0 1-.75-.75ZM6 12.75a.75.75 0 0 0 0 1.5h7.5a.75.75 0 0 0 0-1.5H6Zm-.75 3.75a.75.75 0 0 1 .75-.75h7.5a.75.75 0 0 1 0 1.5H6a.75.75 0 0 1-.75-.75ZM6 6.75a.75.75 0 0 0-.75.75v3c0 .414.336.75.75.75h3a.75.75 0 0 0 .75-.75v-3A.75.75 0 0 0 9 6.75H6Z" clipRule="evenodd" />
+                    <path d="M18.75 6.75h1.875c.621 0 1.125.504 1.125 1.125V18a1.5 1.5 0 0 1-3 0V6.75Z" />
+                  </svg>
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                  Job Description Weighting
+                </h2>
+              </div>
+              <div className="space-y-4 text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p>
+                  When you provide a job description, PayCheck uses intelligent keyword extraction to
+                  calculate relevance scores for each job listing. This ensures your salary comparison is
+                  based on jobs that closely match your role&apos;s requirements.
+                </p>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+                  <h3 className="text-lg font-bold mb-4 text-slate-900 dark:text-white">
+                    How Relevance Scoring Works
+                  </h3>
+                  <ul className="space-y-3 text-sm">
+                    {[
+                      {
+                        title: 'Keyword Extraction',
+                        desc: 'We parse your job description for technical skills, frameworks, tools, and requirements using pattern matching and a curated list of 150+ tech terms.',
+                      },
+                      {
+                        title: 'Term Frequency Matching',
+                        desc: 'Each job listing is scored based on how many of your keywords appear in its title and description. More matches = higher relevance.',
+                      },
+                      {
+                        title: 'Weighted Percentiles',
+                        desc: 'Instead of treating all jobs equally, we calculate weighted percentiles where jobs with higher relevance scores have greater influence on the final salary range.',
+                      },
+                      {
+                        title: 'Minimum Threshold',
+                        desc: 'Jobs with zero keyword matches are excluded. Only listings with at least one matching keyword contribute to your personalized benchmark.',
+                      },
+                    ].map(({ title, desc }) => (
+                      <li key={title} className="flex gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="size-5 text-primary shrink-0 mt-0.5">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clipRule="evenodd" />
+                        </svg>
+                        <span>
+                          <strong className="text-slate-700 dark:text-slate-200">{title}: </strong>
+                          {desc}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            {/* Section 4: Advanced Insights */}
+            <section id="insights">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-5">
+                    <path fillRule="evenodd" d="M2.25 13.5a8.25 8.25 0 0 1 8.25-8.25.75.75 0 0 1 .75.75v6.75H18a.75.75 0 0 1 .75.75 8.25 8.25 0 0 1-16.5 0Z" clipRule="evenodd" />
+                    <path fillRule="evenodd" d="M12.75 3a.75.75 0 0 1 .75-.75 8.25 8.25 0 0 1 8.25 8.25.75.75 0 0 1-.75.75h-7.5a.75.75 0 0 1-.75-.75V3Z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+                  Advanced Market Insights
+                </h2>
+              </div>
+              <div className="space-y-6">
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Beyond basic salary ranges, PayCheck provides five advanced analytics to help you
+                  understand the full market context for your role.
+                </p>
+
+                <div className="grid gap-6">
+                  {[
+                    {
+                      icon: (
+                        <path fillRule="evenodd" d="M2.25 13.5a8.25 8.25 0 0 1 8.25-8.25.75.75 0 0 1 .75.75v6.75H18a.75.75 0 0 1 .75.75 8.25 8.25 0 0 1-16.5 0Z" clipRule="evenodd" />
+                      ),
+                      title: '1. Data Confidence Metrics',
+                      desc: 'Shows the total number of jobs analyzed (split by Adzuna and Reed) and the average relevance score when a job description is provided. More jobs = higher confidence in the benchmark.',
+                    },
+                    {
+                      icon: (
+                        <path d="M11.7 2.805a.75.75 0 0 1 .6 0A60.65 60.65 0 0 1 22.83 8.72a.75.75 0 0 1-.231 1.337 49.949 49.949 0 0 0-9.902 3.912l-.003.002-.34.18a.75.75 0 0 1-.707 0A50.009 50.009 0 0 0 7.5 12.174v-.224c0-.131.067-.248.172-.311a54.614 54.614 0 0 1 4.653-2.52.75.75 0 0 0-.65-1.352 56.129 56.129 0 0 0-4.78 2.589 1.858 1.858 0 0 0-.859 1.228 49.803 49.803 0 0 0-4.634-1.527.75.75 0 0 1-.231-1.337A60.653 60.653 0 0 1 11.7 2.805Z" />
+                      ),
+                      title: '2. Experience Level Detection',
+                      desc: 'We analyze job titles and descriptions to detect seniority (Junior, Mid-Level, Senior, Lead, Principal). Shows average salaries for each level and highlights your detected seniority from your job description.',
+                    },
+                    {
+                      icon: (
+                        <path fillRule="evenodd" d="M9 4.5a.75.75 0 0 1 .721.544l.813 2.846a3.75 3.75 0 0 0 2.576 2.576l2.846.813a.75.75 0 0 1 0 1.442l-2.846.813a3.75 3.75 0 0 0-2.576 2.576l-.813 2.846a.75.75 0 0 1-1.442 0l-.813-2.846a3.75 3.75 0 0 0-2.576-2.576l-2.846-.813a.75.75 0 0 1 0-1.442l2.846-.813A3.75 3.75 0 0 0 7.466 7.89l.813-2.846A.75.75 0 0 1 9 4.5ZM18 1.5a.75.75 0 0 1 .728.568l.258 1.036c.236.94.97 1.674 1.91 1.91l1.036.258a.75.75 0 0 1 0 1.456l-1.036.258c-.94.236-1.674.97-1.91 1.91l-.258 1.036a.75.75 0 0 1-1.456 0l-.258-1.036a2.625 2.625 0 0 0-1.91-1.91l-1.036-.258a.75.75 0 0 1 0-1.456l1.036-.258a2.625 2.625 0 0 0 1.91-1.91l.258-1.036A.75.75 0 0 1 18 1.5Z" clipRule="evenodd" />
+                      ),
+                      title: '3. Skill Premium Analysis',
+                      desc: 'Compares average salaries for jobs requiring specific skills vs those without. Shows the top 3 skills with the highest salary premiums (e.g., "Roles requiring Rust pay +15% more"). Requires at least 3 jobs in each category for statistical validity.',
+                    },
+                    {
+                      icon: (
+                        <path fillRule="evenodd" d="M3 2.25a.75.75 0 0 0 0 1.5v16.5h-.75a.75.75 0 0 0 0 1.5H15v-18a.75.75 0 0 0 0-1.5H3ZM6.75 19.5v-2.25a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75v2.25a.75.75 0 0 1-.75.75h-3a.75.75 0 0 1-.75-.75Z" clipRule="evenodd" />
+                      ),
+                      title: '4. Work Mode Comparison',
+                      desc: 'Detects whether jobs are Remote, Hybrid, or Onsite based on keywords in listings. Shows salary ranges (p25-p75) for each work mode, helping you understand if remote roles pay differently. Highlights your detected work mode when a job description is provided.',
+                    },
+                    {
+                      icon: (
+                        <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 6a.75.75 0 0 0-1.5 0v.816a3.836 3.836 0 0 0-1.72.756c-.712.566-1.112 1.35-1.112 2.178 0 .829.4 1.612 1.113 2.178.502.4 1.102.647 1.719.756v2.978a2.536 2.536 0 0 1-.921-.421l-.879-.66a.75.75 0 0 0-.9 1.2l.879.66c.533.4 1.169.645 1.821.75V18a.75.75 0 0 0 1.5 0v-.81a4.124 4.124 0 0 0 1.821-.749c.745-.559 1.179-1.344 1.179-2.191 0-.847-.434-1.632-1.179-2.191a4.122 4.122 0 0 0-1.821-.75V8.354c.29.082.559.213.786.393l.415.33a.75.75 0 0 0 .933-1.175l-.415-.33a3.836 3.836 0 0 0-1.719-.755V6Z" clipRule="evenodd" />
+                      ),
+                      title: '5. Total Compensation Analysis',
+                      desc: 'When you provide equity, bonus, and benefits values, we calculate your total package value and compare it against base salary benchmarks. Shows your percentile position (0-100) to help you understand the full value of your offer beyond base salary.',
+                    },
+                  ].map(({ icon, title, desc }) => (
+                    <div
+                      key={title}
+                      className="p-6 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    >
+                      <div className="flex gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="size-5">
+                            {icon}
+                          </svg>
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-slate-900 dark:text-white mb-2">{title}</h4>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{desc}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-6">
+                  <div className="flex gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="size-5 text-primary shrink-0 mt-0.5">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clipRule="evenodd" />
+                    </svg>
+                    <div className="text-sm text-slate-700 dark:text-slate-300">
+                      <strong className="block mb-1">Graceful Degradation</strong>
+                      All insights work with or without a job description. When no JD is provided, we show
+                      market-wide breakdowns without highlighting your specific role. Features only appear
+                      when sufficient data is available (e.g., skill premiums require 3+ jobs per category).
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Section 6: Verdict Engine */}
             <section id="verdict">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
@@ -210,7 +359,7 @@ export default function MethodologyPage() {
               </div>
             </section>
 
-            {/* Section 4: Data Freshness */}
+            {/* Section 7: Data Freshness */}
             <section id="updates">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
@@ -258,7 +407,7 @@ export default function MethodologyPage() {
               </div>
             </section>
 
-            {/* Section 5: Disclaimer */}
+            {/* Section 8: Disclaimer */}
             <section id="disclaimer" className="pt-4 border-t border-slate-200 dark:border-slate-800">
               <div className="p-8 bg-slate-100 dark:bg-white/5 rounded-2xl">
                 <div className="flex items-start gap-4">
@@ -271,10 +420,11 @@ export default function MethodologyPage() {
                     </h3>
                     <p className="text-sm text-slate-500 leading-relaxed">
                       The data provided by PayCheck is intended for informational and guidance purposes only.
-                      While we strive for accuracy, individual compensation can vary based on factors our
-                      algorithm cannot account for — including specialist skills, internal pay equity,
-                      benefits packages, equity components, and company size. PayCheck is not a financial
-                      adviser or legal recruitment consultant.
+                      While we strive for accuracy and provide advanced insights including experience level
+                      detection, skill premium analysis, and work mode comparisons, individual compensation
+                      can vary based on factors our algorithm cannot fully account for — including internal
+                      pay equity, performance history, negotiation skills, and company-specific compensation
+                      structures. PayCheck is not a financial adviser or legal recruitment consultant.
                     </p>
                   </div>
                 </div>
