@@ -59,7 +59,7 @@ export default function MethodologyToc() {
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
           Questions about our methodology?{' '}
           <a
-            href="https://github.com/anthropics/claude-code/issues"
+            href="https://github.com/solveX-org/PayCheck/issues"
             className="text-primary underline"
             target="_blank"
             rel="noopener noreferrer"

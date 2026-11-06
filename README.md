@@ -135,3 +135,7 @@ Salary data is sourced in real-time from:
 - **[Reed](https://www.reed.co.uk)** — UK job listings API
 
 Results are for informational purposes only and reflect current market listings, not guaranteed compensation ranges.
+
+## License & contributing
+
+MIT — see [LICENSE](LICENSE). You bring your own Adzuna/Reed API keys; check their terms before running a public instance. Contributions welcome: sign off commits (`git commit -s`) to certify the [DCO](https://developercertificate.org/). Analytics are off unless you set `NEXT_PUBLIC_GA_ID`.

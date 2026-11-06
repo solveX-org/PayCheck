@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   },
 };
 
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID; // optional; analytics are off when unset
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -34,12 +36,16 @@ export default function RootLayout({
             __html: `(function(){try{if(localStorage.getItem('theme')==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})();`,
           }}
         />
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-WRJRZWW2G4" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', 'G-WRJRZWW2G4', {'cookie_domain': 'solvexng.com'});`,
-          }}
-        />
+        {GA_ID && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());gtag('config', '${GA_ID}');`,
+              }}
+            />
+          </>
+        )}
       </head>
       <body className={`${manrope.variable} antialiased min-h-screen flex flex-col`} suppressHydrationWarning>
         <Nav />
