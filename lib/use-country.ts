@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { DEFAULT_COUNTRY, isCountry, type CountryCode } from './countries';
 
@@ -17,10 +18,12 @@ function subscribe(cb: () => void) {
 
 // Cookie (not state) so server components, e.g. the trends page, can read it too.
 export function useCountry() {
+  const router = useRouter();
   const country = useSyncExternalStore(subscribe, read, () => DEFAULT_COUNTRY);
   const setCountry = (c: CountryCode) => {
     document.cookie = `country=${c}; path=/; max-age=31536000; samesite=lax`;
     window.dispatchEvent(new Event(EVENT));
+    router.refresh(); // re-render server components (market trends) with the new cookie
   };
   return [country, setCountry] as const;
 }

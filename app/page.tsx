@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import SalaryForm from '@/components/SalaryForm';
-import type { CountryCode } from '@/lib/countries';
+import { COUNTRIES, type CountryCode } from '@/lib/countries';
 import SalaryResult from '@/components/SalaryResult';
 import SalaryResultSkeleton from '@/components/SalaryResultSkeleton';
 import type { PaycheckResponse } from '@/types';
@@ -58,7 +58,7 @@ export default function Home() {
             Verdict for {state.role}
           </p>
           <p className="text-slate-500 dark:text-slate-400 text-sm">
-            Location: {state.city}
+            Location: {state.city}, {COUNTRIES[state.data.country].name}
           </p>
         </div>
         <SalaryResult result={state.data} salary={state.salary} onReset={handleReset} />

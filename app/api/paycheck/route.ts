@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       salary,
       merged,
       trimmedRole,
-      city,
+      `${city}, ${COUNTRIES[country].name}`, // country disambiguates e.g. London, UK vs London, Canada
       adzunaBand,
       reedBand,
       jobDescription,

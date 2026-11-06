@@ -6,6 +6,7 @@ import type {
 import { extractKeywords, calculateRelevance } from './jd-parser';
 import { computeWeightedBand } from './weighted-percentile';
 
+const MIN_ANNUAL_SALARY = 10_000;
 const MIN_LISTINGS = 5;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -72,12 +73,13 @@ export async function getSalaryBand(
       (j) =>
         typeof j.minimumSalary === 'number' &&
         typeof j.maximumSalary === 'number' &&
-        j.minimumSalary > 0 &&
-        j.maximumSalary > 0
+        // shortcut: Reed mixes day/hourly rates into these fields; <10k is never an annual salary. Upgrade if Reed exposes a pay-period field.
+        j.minimumSalary >= MIN_ANNUAL_SALARY &&
+        j.maximumSalary >= MIN_ANNUAL_SALARY
     )
     .map((j) => ({
       title: j.jobTitle,
-      description: '', // Reed doesn't provide descriptions in search results
+      description: j.jobDescription ?? '',
       midpoint: (j.minimumSalary! + j.maximumSalary!) / 2,
     }));
 

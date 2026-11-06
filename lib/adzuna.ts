@@ -69,7 +69,7 @@ export async function getSalaryBand(
     .filter((j) => j.salary_min > 0 && j.salary_max > 0)
     .map((j) => ({
       title: j.title,
-      description: '', // Adzuna doesn't provide descriptions in search results
+      description: j.description ?? '',
       midpoint: (j.salary_min + j.salary_max) / 2,
     }));
 

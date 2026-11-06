@@ -36,6 +36,7 @@ export interface PaycheckResponse {
 export interface AdzunaJob {
   id: string;
   title: string;
+  description?: string; // ~500-char snippet
   salary_min: number;
   salary_max: number;
   salary_is_predicted: '0' | '1';
@@ -50,6 +51,7 @@ export interface AdzunaSearchResponse {
 export interface ReedJob {
   jobId: number;
   jobTitle: string;
+  jobDescription?: string;
   minimumSalary: number | null;
   maximumSalary: number | null;
 }
