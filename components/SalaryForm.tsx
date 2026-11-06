@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { UK_CITIES } from '@/lib/cities';
+import { COUNTRIES, DEFAULT_COUNTRY, isCountry, type CountryCode } from '@/lib/countries';
 
 interface SalaryFormProps {
   onSubmit: (
+    country: CountryCode,
     role: string,
     city: string,
     salary: number,
@@ -18,7 +19,9 @@ interface SalaryFormProps {
 
 export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
   const [role, setRole] = useState('');
+  const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
   const [city, setCity] = useState('');
+  const cfg = COUNTRIES[country];
   const [salary, setSalary] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [showTotalComp, setShowTotalComp] = useState(false);
@@ -71,6 +74,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
     e.preventDefault();
     if (!validate()) return;
     onSubmit(
+      country,
       role.trim(),
       city,
       Number(salary),
@@ -118,6 +122,27 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
           {errors.role && <p className="mt-1.5 text-xs text-red-500">{errors.role}</p>}
         </div>
 
+        {/* Country */}
+        <div className="text-left">
+          <label htmlFor="country" className={labelClass}>Country</label>
+          <select
+            id="country"
+            value={country}
+            onChange={(e) => {
+              if (isCountry(e.target.value)) {
+                setCountry(e.target.value);
+                setCity('');
+              }
+            }}
+            disabled={isLoading}
+            className={`${inputClass} pl-4 appearance-none`}
+          >
+            {Object.entries(COUNTRIES).map(([code, c]) => (
+              <option key={code} value={code}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
         {/* City */}
         <div className="text-left">
           <label htmlFor="city" className={labelClass}>Location</label>
@@ -142,7 +167,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
               aria-invalid={!!errors.city}
             >
               <option value="">Select City</option>
-              {UK_CITIES.map((c) => (
+              {cfg.cities.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -163,7 +188,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
           <label htmlFor="salary" className={labelClass}>Annual Salary</label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
-              £
+              {cfg.symbol}
             </span>
             <input
               id="salary"
@@ -174,7 +199,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
                 const val = Number(salary);
                 if (val > 0) fireEvent('salary_inputted', { value: val });
               }}
-              placeholder="65,000"
+              placeholder={cfg.salaryPlaceholder}
               min="1"
               disabled={isLoading}
               className={`${inputClass} [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
@@ -241,7 +266,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
-                  £
+                  {cfg.symbol}
                 </span>
                 <input
                   id="equity"
@@ -309,7 +334,7 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base pointer-events-none">
-                  £
+                  {cfg.symbol}
                 </span>
                 <input
                   id="benefits"

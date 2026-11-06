@@ -1,4 +1,7 @@
+import type { CountryCode } from '@/lib/countries';
+
 export interface PaycheckRequest {
+  country?: CountryCode; // defaults to 'gb'
   role: string;
   city: string;
   salary: number;
@@ -11,6 +14,7 @@ export interface PaycheckRequest {
 export type Verdict = 'Below Market' | 'Market-Aligned' | 'Above Market';
 
 export interface PaycheckResponse {
+  country: CountryCode;
   verdict: Verdict;
   range: string;
   explanation: string;

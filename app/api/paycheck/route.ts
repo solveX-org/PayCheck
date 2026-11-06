@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSalaryBand as getAdzunaBand } from '@/lib/adzuna';
 import { getSalaryBand as getReedBand } from '@/lib/reed';
 import { mergeBands, getVerdict } from '@/lib/salary';
-import { UK_CITIES } from '@/lib/cities';
+import { COUNTRIES, DEFAULT_COUNTRY, isCountry } from '@/lib/countries';
 import type { PaycheckRequest } from '@/types';
 
 export async function POST(req: NextRequest) {
@@ -14,15 +14,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const { role, city, salary, jobDescription, equity, bonus, benefits } = body;
+  const { country: rawCountry = DEFAULT_COUNTRY, role, city, salary, jobDescription, equity, bonus, benefits } = body;
 
   if (!role || typeof role !== 'string' || role.trim().length === 0) {
     return NextResponse.json({ error: 'Job role is required' }, { status: 400 });
   }
 
-  if (!city || !(UK_CITIES as readonly string[]).includes(city)) {
+  if (!isCountry(rawCountry)) {
+    return NextResponse.json({ error: 'Unsupported country' }, { status: 400 });
+  }
+  const country = rawCountry;
+
+  if (!city || !COUNTRIES[country].cities.includes(city)) {
     return NextResponse.json(
-      { error: 'Please select a valid UK city' },
+      { error: `Please select a valid city in ${COUNTRIES[country].name}` },
       { status: 400 }
     );
   }
@@ -80,8 +85,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const [adzunaResult, reedResult] = await Promise.allSettled([
-      getAdzunaBand(trimmedRole, city, jobDescription),
-      getReedBand(trimmedRole, city, jobDescription),
+      getAdzunaBand(country, trimmedRole, city, jobDescription),
+      COUNTRIES[country].reed
+        ? getReedBand(trimmedRole, city, jobDescription)
+        : Promise.resolve(null),
     ]);
 
     const adzunaBand =
@@ -102,6 +109,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = getVerdict(
+      country,
       salary,
       merged,
       trimmedRole,

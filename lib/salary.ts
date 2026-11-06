@@ -15,14 +15,7 @@ import { analyzeSkillPremiums } from './skill-premium-analyzer';
 import { analyzeTotalCompensation } from './total-comp-calculator';
 import type { AdzunaBandResult } from './adzuna';
 import type { ReedBandResult } from './reed';
-
-export function formatGBP(amount: number): string {
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: 'GBP',
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
+import { formatMoney, type CountryCode } from './countries';
 
 export function mergeBands(
   adzuna: AdzunaBandResult | null,
@@ -60,22 +53,24 @@ function buildContextualInsight(
   salary: number,
   band: SalaryBand,
   role: string,
-  city: string
+  city: string,
+  country: CountryCode
 ): string {
+  const fmt = (n: number) => formatMoney(n, country);
   const { p25, p75 } = band;
   const median = Math.round((p25 + p75) / 2);
-  const rangeStr = `${formatGBP(p25)} – ${formatGBP(p75)}`;
+  const rangeStr = `${fmt(p25)} – ${fmt(p75)}`;
 
-  const salaryFmt = formatGBP(salary);
-  const medianFmt = formatGBP(median);
+  const salaryFmt = fmt(salary);
+  const medianFmt = fmt(median);
 
   if (salary < p25) {
-    const gap = formatGBP(p25 - salary);
-    return `Your offer of ${salaryFmt} is ${gap} below the entry-level rate (${formatGBP(p25)}) for ${role} roles in ${city}. Presenting live market data showing the ${rangeStr} range is a well-supported negotiation strategy — most employers expect candidates to counter-offer.`;
+    const gap = fmt(p25 - salary);
+    return `Your offer of ${salaryFmt} is ${gap} below the entry-level rate (${fmt(p25)}) for ${role} roles in ${city}. Presenting live market data showing the ${rangeStr} range is a well-supported negotiation strategy — most employers expect candidates to counter-offer.`;
   }
 
   if (salary > p75) {
-    const premium = formatGBP(salary - median);
+    const premium = fmt(salary - median);
     return `Your offer of ${salaryFmt} is ${premium} above the market median of ${medianFmt} for ${role} in ${city}. This typically reflects a senior-level position, specialist skills, or a company with strong funding. You are in an excellent position — consider total package value including any equity or bonus components.`;
   }
 
@@ -206,6 +201,7 @@ function analyzeWorkModeDistribution(
 }
 
 export function getVerdict(
+  country: CountryCode,
   salary: number,
   band: SalaryBand,
   role: string,
@@ -217,20 +213,21 @@ export function getVerdict(
   bonus?: number,
   benefits?: number
 ): PaycheckResponse {
+  const fmt = (n: number) => formatMoney(n, country);
   const { p25, p75 } = band;
-  const rangeStr = `${formatGBP(p25)} – ${formatGBP(p75)}`;
-  const salaryStr = formatGBP(salary);
+  const rangeStr = `${fmt(p25)} – ${fmt(p75)}`;
+  const salaryStr = fmt(salary);
 
   const sources = {
     adzuna: adzunaResult?.band
-      ? `${formatGBP(adzunaResult.band.p25)} – ${formatGBP(adzunaResult.band.p75)}`
+      ? `${fmt(adzunaResult.band.p25)} – ${fmt(adzunaResult.band.p75)}`
       : null,
     reed: reedResult?.band
-      ? `${formatGBP(reedResult.band.p25)} – ${formatGBP(reedResult.band.p75)}`
+      ? `${fmt(reedResult.band.p25)} – ${fmt(reedResult.band.p75)}`
       : null,
   };
 
-  const contextualInsight = buildContextualInsight(salary, band, role, city);
+  const contextualInsight = buildContextualInsight(salary, band, role, city, country);
 
   // NEW: Build confidence metrics
   const confidence = buildConfidenceMetrics(adzunaResult, reedResult, band);
@@ -264,7 +261,7 @@ export function getVerdict(
 
   if (salary < p25) {
     verdict = 'Below Market';
-    explanation = `The typical salary for a ${role} in ${city} ranges from ${formatGBP(p25)} to ${formatGBP(p75)}. Your offer of ${salaryStr} is below the market rate.`;
+    explanation = `The typical salary for a ${role} in ${city} ranges from ${fmt(p25)} to ${fmt(p75)}. Your offer of ${salaryStr} is below the market rate.`;
   } else if (salary > p75) {
     verdict = 'Above Market';
     explanation = `Your offer of ${salaryStr} is above the typical range for a ${role} in ${city} (${rangeStr}). This is a strong offer.`;
@@ -274,6 +271,7 @@ export function getVerdict(
   }
 
   return {
+    country,
     verdict,
     range: rangeStr,
     p25,

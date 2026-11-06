@@ -1,6 +1,6 @@
 # PayCheck
 
-**Is your salary offer fair?** PayCheck cross-references live UK job listings from Adzuna and Reed to tell you whether your offer is below market, market-aligned, or above market — in seconds.
+**Is your salary offer fair?** PayCheck cross-references live job listings (UK, Canada, US) from Adzuna and Reed to tell you whether your offer is below market, market-aligned, or above market — in seconds.
 
 ---
 
@@ -50,7 +50,7 @@ paycheck/
 │   ├── adzuna.ts               # Adzuna API client + in-memory cache (24h TTL)
 │   ├── reed.ts                 # Reed API client + in-memory cache (24h TTL)
 │   ├── salary.ts               # Band merging, verdict logic, contextual insights
-│   └── cities.ts               # Supported UK cities list
+│   └── countries.ts            # Country config: currency, cities, data sources
 ├── types/
 │   └── index.ts                # Shared TypeScript interfaces
 ├── .env.example                # Required environment variables (copy → .env.local)
@@ -113,7 +113,7 @@ Copy `.env.example` to `.env.local` and populate the values. **Never commit `.en
 
 ## How It Works
 
-1. User submits a role, UK city, and salary figure
+1. User submits a country, role, city, and salary figure
 2. The `/api/paycheck` route fires parallel requests to Adzuna and Reed
 3. Each source returns salary listings filtered for valid min/max values
 4. Midpoints are computed per listing; p25 and p75 are derived from the distribution
@@ -131,7 +131,7 @@ See [DEPLOY.md](./DEPLOY.md) for the full DigitalOcean deployment guide.
 ## Data Sources
 
 Salary data is sourced in real-time from:
-- **[Adzuna](https://www.adzuna.co.uk)** — UK job listings API
+- **[Adzuna](https://www.adzuna.co.uk)** — job listings API (UK, Canada, US)
 - **[Reed](https://www.reed.co.uk)** — UK job listings API
 
 Results are for informational purposes only and reflect current market listings, not guaranteed compensation ranges.
@@ -139,3 +139,7 @@ Results are for informational purposes only and reflect current market listings,
 ## License & contributing
 
 MIT — see [LICENSE](LICENSE). You bring your own Adzuna/Reed API keys; check their terms before running a public instance. Contributions welcome: sign off commits (`git commit -s`) to certify the [DCO](https://developercertificate.org/). Analytics are off unless you set `NEXT_PUBLIC_GA_ID`.
+
+### Adding a country
+
+Add an entry to `lib/countries.ts` (Adzuna slug, currency, locale, cities). Adzuna supports many countries; see their docs.

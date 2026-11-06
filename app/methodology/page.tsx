@@ -59,7 +59,7 @@ export default function MethodologyPage() {
               </div>
               <div className="space-y-4 text-slate-600 dark:text-slate-400 leading-relaxed">
                 <p>
-                  PayCheck aggregates salary data from two of the UK&apos;s largest job boards in real time.
+                  PayCheck aggregates salary data from live job listings in the UK, Canada and the US. Adzuna covers all three countries; Reed covers the UK only.
                   Unlike tools that rely on self-reported surveys, every data point originates from a live
                   active job listing — reflecting what employers are actually offering right now.
                 </p>
@@ -67,11 +67,11 @@ export default function MethodologyPage() {
                   {[
                     {
                       title: 'Adzuna',
-                      desc: 'We query the Adzuna Jobs API for active UK listings matching your job role and city. Each listing provides a minimum and maximum advertised salary.',
+                      desc: 'We query the Adzuna Jobs API for active listings in your chosen country (UK, Canada or US) matching your job role and city. Each listing provides a minimum and maximum advertised salary.',
                     },
                     {
                       title: 'Reed',
-                      desc: "We query Reed's job search API in parallel, fetching up to 100 listings per search. Reed requires both a minimum and maximum salary to be present for a listing to be included.",
+                      desc: "UK only: we query Reed's job search API in parallel, fetching up to 100 listings per search. Reed requires both a minimum and maximum salary to be present for a listing to be included.",
                     },
                     {
                       title: 'Minimum sample size',
@@ -119,7 +119,7 @@ export default function MethodologyPage() {
                     (min + max) / 2
                   </code>
                   . We then sort all midpoints and derive the band using index-based percentile slicing.
-                  When both Adzuna and Reed return data, the two bands are averaged to form the final merged range.
+                  In the UK, when both Adzuna and Reed return data, the two bands are averaged to form the final merged range.
                 </p>
                 <div className="grid md:grid-cols-3 gap-4">
                   {[
@@ -246,7 +246,7 @@ export default function MethodologyPage() {
                         <path fillRule="evenodd" d="M2.25 13.5a8.25 8.25 0 0 1 8.25-8.25.75.75 0 0 1 .75.75v6.75H18a.75.75 0 0 1 .75.75 8.25 8.25 0 0 1-16.5 0Z" clipRule="evenodd" />
                       ),
                       title: '1. Data Confidence Metrics',
-                      desc: 'Shows the total number of jobs analyzed (split by Adzuna and Reed) and the average relevance score when a job description is provided. More jobs = higher confidence in the benchmark.',
+                      desc: 'Shows the total number of jobs analyzed (split by Adzuna and Reed in the UK; Adzuna only in Canada and the US) and the average relevance score when a job description is provided. More jobs = higher confidence in the benchmark.',
                     },
                     {
                       icon: (
@@ -335,7 +335,7 @@ export default function MethodologyPage() {
                   {
                     color: 'bg-primary shadow-[0_0_15px_rgba(19,236,91,0.3)]',
                     verdict: '"Market-Aligned"',
-                    desc: 'The offer sits between the 25th and 75th percentile. This is a fair, standard offer for the current UK market.',
+                    desc: 'The offer sits between the 25th and 75th percentile. This is a fair, standard offer for the current market in your chosen country.',
                   },
                   {
                     color: 'bg-blue-400',
@@ -384,7 +384,7 @@ export default function MethodologyPage() {
                   <div className="relative z-10">
                     <h5 className="text-primary font-bold mb-2">Live API Calls</h5>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      Each unique role + city combination queries both Adzuna and Reed simultaneously
+                      Each unique role + city combination queries Adzuna (and Reed, for UK searches) simultaneously
                       on first request, ensuring data reflects current listings.
                     </p>
                   </div>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import SalaryForm from '@/components/SalaryForm';
+import type { CountryCode } from '@/lib/countries';
 import SalaryResult from '@/components/SalaryResult';
 import SalaryResultSkeleton from '@/components/SalaryResultSkeleton';
 import type { PaycheckResponse } from '@/types';
@@ -16,6 +17,7 @@ export default function Home() {
   const [state, setState] = useState<State>({ status: 'idle' });
 
   async function handleSubmit(
+    country: CountryCode,
     role: string,
     city: string,
     salary: number,
@@ -29,7 +31,7 @@ export default function Home() {
       const res = await fetch('/api/paycheck', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, city, salary, jobDescription, equity, bonus, benefits }),
+        body: JSON.stringify({ country, role, city, salary, jobDescription, equity, bonus, benefits }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -38,7 +40,7 @@ export default function Home() {
       }
       setState({ status: 'success', data, salary, role, city });
       const w = window as Window & { gtag?: (cmd: string, event: string, params?: Record<string, unknown>) => void };
-      w.gtag?.('event', 'salary_analyzed', { role, city, salary });
+      w.gtag?.('event', 'salary_analyzed', { country, role, city, salary });
     } catch {
       setState({ status: 'error', message: 'Network error. Please try again.' });
     }
@@ -98,7 +100,7 @@ export default function Home() {
           </h1>
           <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
             Compare your job offer against real-time salary benchmarks from thousands of
-            validated data points across the UK.
+            validated data points across the UK, Canada and the US.
           </p>
         </div>
 
@@ -126,7 +128,7 @@ export default function Home() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
               ),
               title: 'Verified Data',
-              desc: 'Salary data pulled from Adzuna and Reed, the UK\'s largest job boards.',
+              desc: 'Salary data pulled live from Adzuna (UK, Canada, US) and Reed (UK).',
             },
             {
               icon: (

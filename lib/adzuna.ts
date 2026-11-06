@@ -4,6 +4,7 @@ import type {
   WeightedSalary,
 } from '@/types';
 import { extractKeywords, calculateRelevance } from './jd-parser';
+import { COUNTRIES, type CountryCode } from './countries';
 import { computeWeightedBand } from './weighted-percentile';
 
 const MIN_LISTINGS = 5;
@@ -24,11 +25,12 @@ const cache = new Map<
 >();
 
 export async function getSalaryBand(
+  country: CountryCode,
   role: string,
   city: string,
   jobDescription?: string
 ): Promise<AdzunaBandResult> {
-  const key = `${role.toLowerCase()}:${city.toLowerCase()}:${jobDescription ? 'jd' : 'no-jd'}`;
+  const key = `${country}:${role.toLowerCase()}:${city.toLowerCase()}:${jobDescription ? 'jd' : 'no-jd'}`;
   const cached = cache.get(key);
 
   if (cached && Date.now() < cached.expires) {
@@ -52,7 +54,7 @@ export async function getSalaryBand(
   });
 
   const res = await fetch(
-    `https://api.adzuna.com/v1/api/jobs/gb/search/1?${params}`
+    `https://api.adzuna.com/v1/api/jobs/${COUNTRIES[country].adzunaSlug}/search/1?${params}`
   );
 
   if (!res.ok) {
