@@ -301,7 +301,7 @@ export function extractKeywords(text: string): string[] {
     return [];
   }
 
-  let normalized = text.toLowerCase().trim();
+  const normalized = text.toLowerCase().trim();
 
   // Extract multi-word phrases first
   const phrases: string[] = [];

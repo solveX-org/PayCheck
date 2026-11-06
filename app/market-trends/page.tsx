@@ -192,7 +192,7 @@ export default function MarketTrendsPage() {
 
       {/* Disclaimer */}
       <p className="mt-16 text-center text-xs text-slate-400 leading-relaxed">
-        Trend data is illustrative and based on aggregated listings from Adzuna and Reed. Individual results may vary.
+        Trends shown are for the UK only; the salary checker also supports Canada and the US. Trend data is illustrative and based on aggregated listings from Adzuna and Reed. Individual results may vary.
       </p>
     </main>
   );
