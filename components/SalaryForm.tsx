@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { COUNTRIES, DEFAULT_COUNTRY, isCountry, type CountryCode } from '@/lib/countries';
+import type { CountryCode } from '@/lib/countries';
+import { COUNTRIES } from '@/lib/countries';
+import { useCountry } from '@/lib/use-country';
 
 interface SalaryFormProps {
   onSubmit: (
@@ -19,9 +21,11 @@ interface SalaryFormProps {
 
 export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
   const [role, setRole] = useState('');
-  const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
-  const [city, setCity] = useState('');
+  const [country] = useCountry();
+  const [selectedCity, setCity] = useState('');
   const cfg = COUNTRIES[country];
+  // a city picked under another country is treated as unselected
+  const city = cfg.cities.includes(selectedCity) ? selectedCity : '';
   const [salary, setSalary] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [showTotalComp, setShowTotalComp] = useState(false);
@@ -120,27 +124,6 @@ export default function SalaryForm({ onSubmit, isLoading }: SalaryFormProps) {
             />
           </div>
           {errors.role && <p className="mt-1.5 text-xs text-red-500">{errors.role}</p>}
-        </div>
-
-        {/* Country */}
-        <div className="text-left">
-          <label htmlFor="country" className={labelClass}>Country</label>
-          <select
-            id="country"
-            value={country}
-            onChange={(e) => {
-              if (isCountry(e.target.value)) {
-                setCountry(e.target.value);
-                setCity('');
-              }
-            }}
-            disabled={isLoading}
-            className={`${inputClass} pl-4 appearance-none`}
-          >
-            {Object.entries(COUNTRIES).map(([code, c]) => (
-              <option key={code} value={code}>{c.name}</option>
-            ))}
-          </select>
         </div>
 
         {/* City */}

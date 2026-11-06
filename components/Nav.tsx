@@ -4,6 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
+import { COUNTRIES, isCountry } from '@/lib/countries';
+import { useCountry } from '@/lib/use-country';
 
 function subscribe(callback: () => void) {
   const observer = new MutationObserver(callback);
@@ -13,6 +15,7 @@ function subscribe(callback: () => void) {
 
 export default function Nav() {
   const pathname = usePathname();
+  const [country, setCountry] = useCountry();
   const dark = useSyncExternalStore(
     subscribe,
     () => document.documentElement.classList.contains('dark'),
@@ -57,6 +60,19 @@ export default function Nav() {
           </Link>
         </div>
 
+        <div className="flex items-center">
+        {/* Country */}
+        <select
+          value={country}
+          onChange={(e) => isCountry(e.target.value) && setCountry(e.target.value)}
+          aria-label="Country"
+          className="mr-2 bg-transparent text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5"
+        >
+          {Object.entries(COUNTRIES).map(([code, c]) => (
+            <option key={code} value={code} className="text-slate-900">{c.name}</option>
+          ))}
+        </select>
+
         {/* Dark mode toggle */}
         <button
           onClick={toggleTheme}
@@ -73,6 +89,7 @@ export default function Nav() {
             </svg>
           )}
         </button>
+        </div>
       </div>
     </nav>
   );
