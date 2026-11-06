@@ -1,6 +1,11 @@
+'use client';
+
 import Link from 'next/link';
+import { COUNTRIES } from '@/lib/countries';
+import { useCountry } from '@/lib/use-country';
 
 export default function Footer() {
+  const [country] = useCountry();
   return (
     <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-10">
       <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -38,6 +43,8 @@ export default function Footer() {
             >
               Adzuna
             </a>
+            {COUNTRIES[country].reed && (
+              <>
             {' '}&amp;{' '}
             <a
               href="https://www.reed.co.uk"
@@ -47,6 +54,8 @@ export default function Footer() {
             >
               Reed
             </a>
+              </>
+            )}
           </span>
         </div>
       </div>
