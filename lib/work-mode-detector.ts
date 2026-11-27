@@ -1,6 +1,7 @@
 // Work Mode Detection - Detect remote/hybrid/onsite from job text
 
 import type { WorkMode } from '@/types';
+import { hasWord } from './keyword-match';
 
 // Keywords for each work mode
 const WORK_MODE_KEYWORDS: Record<Exclude<WorkMode, 'Unknown'>, string[]> = {
@@ -64,7 +65,7 @@ export function detectWorkMode(text: string): {
 
   for (const [mode, keywords] of Object.entries(WORK_MODE_KEYWORDS)) {
     for (const keyword of keywords) {
-      if (normalized.includes(keyword)) {
+      if (hasWord(normalized, keyword)) {
         scores[mode as WorkMode]++;
       }
     }

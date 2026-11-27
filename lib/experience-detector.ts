@@ -1,6 +1,7 @@
 // Experience Level Detection - Parse years and seniority from job descriptions
 
 import type { SeniorityLevel } from '@/types';
+import { hasWord } from './keyword-match';
 
 export interface ExperienceData {
   minYears: number | null;
@@ -18,12 +19,13 @@ const SENIORITY_KEYWORDS: Record<Exclude<SeniorityLevel, 'Unknown'>, string[]> =
     'entry-level',
     'graduate',
     'intern',
+    'internship',
     'trainee',
     'associate',
   ],
   'Mid-Level': ['mid level', 'mid-level', 'intermediate', 'experienced'],
   Senior: ['senior', 'sr', 'expert', 'specialist'],
-  Lead: ['lead', 'team lead', 'technical lead', 'tech lead', 'staff'],
+  Lead: ['lead', 'leader', 'team lead', 'technical lead', 'tech lead', 'staff'],
   Principal: [
     'principal',
     'chief',
@@ -107,7 +109,7 @@ export function detectSeniority(text: string): {
     const keywords = SENIORITY_KEYWORDS[level];
 
     for (const keyword of keywords) {
-      if (normalized.includes(keyword)) {
+      if (hasWord(normalized, keyword)) {
         // Higher confidence if keyword is in job title vs buried in description
         const isInTitle = text.length < 100; // Heuristic: titles are short
         return {

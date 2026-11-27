@@ -1,0 +1,167 @@
+import { test, expect } from 'vitest';
+import {
+  extractYearsOfExperience,
+  detectSeniority,
+  detectExperienceLevel,
+  inferSeniorityFromYears,
+} from '../lib/experience-detector.ts';
+import { detectWorkMode, analyzeWorkModes } from '../lib/work-mode-detector.ts';
+import { analyzeSkillPremiums } from '../lib/skill-premium-analyzer.ts';
+import { extractKeywords } from '../lib/jd-parser.ts';
+
+// ---------- years of experience ----------
+
+test('extractYearsOfExperience: ranges, open-ended and exact', () => {
+  expect(extractYearsOfExperience('3-5 years')).toEqual({ min: 3, max: 5, confidence: 'High' });
+  expect(extractYearsOfExperience('3 to 5 yrs experience')).toEqual({ min: 3, max: 5, confidence: 'High' });
+  expect(extractYearsOfExperience('5+ years')).toEqual({ min: 5, max: null, confidence: 'Medium' });
+  expect(extractYearsOfExperience('2 years of experience')).toEqual({ min: 2, max: 2, confidence: 'Medium' });
+});
+
+test('extractYearsOfExperience: range wins over other patterns, and no match is Low', () => {
+  expect(extractYearsOfExperience('2+ years, ideally 3-5 years')).toMatchObject({ min: 3, max: 5 });
+  expect(extractYearsOfExperience('great team, great perks')).toEqual({ min: null, max: null, confidence: 'Low' });
+  expect(extractYearsOfExperience('')).toEqual({ min: null, max: null, confidence: 'Low' });
+});
+
+// ---------- seniority ----------
+
+test('detectSeniority: common titles', () => {
+  const level = (t: string) => detectSeniority(t).level;
+  expect(level('Junior Designer')).toBe('Junior');
+  expect(level('Graduate Software Engineer')).toBe('Junior');
+  expect(level('Mid-Level Analyst')).toBe('Mid-Level');
+  expect(level('Senior Product Manager')).toBe('Senior');
+  expect(level('Staff Engineer')).toBe('Lead');
+  expect(level('Principal Designer')).toBe('Principal');
+  expect(level('Head of Design')).toBe('Principal');
+  expect(level('Product Designer')).toBe('Unknown');
+  expect(level('')).toBe('Unknown');
+});
+
+test('detectSeniority: case-insensitive, with abbreviations and variants', () => {
+  const level = (t: string) => detectSeniority(t).level;
+  expect(level('SENIOR DESIGNER')).toBe('Senior');
+  expect(level('Sr. Engineer')).toBe('Senior');
+  expect(level('Jr Developer')).toBe('Junior');
+  expect(level('Entry-Level Analyst')).toBe('Junior');
+  expect(level('Team Leader')).toBe('Lead');
+  expect(level('Software Engineering Internship')).toBe('Junior');
+});
+
+test('detectSeniority: the most senior matching level wins', () => {
+  expect(detectSeniority('Senior Lead Engineer').level).toBe('Lead');
+  expect(detectSeniority('Associate Director').level).toBe('Principal');
+});
+
+test('detectSeniority: keywords inside other words do not count', () => {
+  const level = (t: string) => detectSeniority(t).level;
+  expect(level('Internal Communications Manager')).toBe('Unknown'); // not "intern"
+  expect(level('International Sales Manager')).toBe('Unknown');
+  expect(level('Leadership Development Coach')).toBe('Unknown'); // not "lead"
+  expect(level('Staffing Coordinator')).toBe('Unknown'); // not "staff"
+  expect(level('Disruption Analyst')).toBe('Unknown'); // not "sr"
+  expect(level('Architecture Technician')).toBe('Unknown'); // not "architect"
+});
+
+test('detectExperienceLevel combines title seniority with years from the description', () => {
+  expect(detectExperienceLevel('Senior Designer', 'We need 5+ years of experience')).toEqual({
+    minYears: 5,
+    maxYears: null,
+    seniority: 'Senior',
+    confidence: 'Medium', // the lower of seniority (High) and years (Medium)
+  });
+  expect(detectExperienceLevel('Product Designer')).toEqual({
+    minYears: null,
+    maxYears: null,
+    seniority: 'Unknown',
+    confidence: 'Low',
+  });
+});
+
+test('inferSeniorityFromYears boundaries', () => {
+  const at = inferSeniorityFromYears;
+  expect([at(0), at(1), at(2), at(4), at(5), at(7), at(8), at(11), at(12), at(30)]).toEqual([
+    'Junior', 'Junior', 'Mid-Level', 'Mid-Level', 'Senior', 'Senior', 'Lead', 'Lead', 'Principal', 'Principal',
+  ]);
+});
+
+// ---------- work mode ----------
+
+test('detectWorkMode: each mode, case-insensitive', () => {
+  expect(detectWorkMode('Fully remote position').mode).toBe('Remote');
+  expect(detectWorkMode('HYBRID working, 3 days in the office').mode).toBe('Hybrid');
+  expect(detectWorkMode('This is an on-site role').mode).toBe('Onsite');
+  expect(detectWorkMode('A great role at a great company').mode).toBe('Unknown');
+  expect(detectWorkMode('')).toEqual({ mode: 'Unknown', confidence: 'Low' });
+});
+
+test('detectWorkMode: confidence reflects how many keywords matched', () => {
+  expect(detectWorkMode('hybrid').confidence).toBe('Medium'); // one match
+  expect(detectWorkMode('fully remote').confidence).toBe('High'); // "remote" + "fully remote"
+});
+
+test('detectWorkMode: the mode with the most evidence wins', () => {
+  expect(detectWorkMode('hybrid role: 2 days remote, 3 days in office').mode).toBe('Hybrid');
+});
+
+test('detectWorkMode: keywords inside other words do not count', () => {
+  expect(detectWorkMode('Remotely sensed imagery analyst').mode).toBe('Unknown');
+});
+
+test('analyzeWorkModes counts jobs by mode using title and description', () => {
+  const counts = analyzeWorkModes([
+    { title: 'Designer', description: 'fully remote' },
+    { title: 'Designer', description: 'hybrid working' },
+    { title: 'Remote Designer' },
+    { title: 'Designer' },
+  ]);
+  expect(counts).toEqual({ Remote: 2, Hybrid: 1, Onsite: 0, Unknown: 1 });
+});
+
+// ---------- skill premiums ----------
+
+const jobs = (withSkill: number, withoutSkill: number, salaryWith: number, salaryWithout: number, skill = 'python') => [
+  ...Array.from({ length: withSkill }, () => ({ title: `${skill} developer`, midpoint: salaryWith })),
+  ...Array.from({ length: withoutSkill }, () => ({ title: 'java developer', midpoint: salaryWithout })),
+];
+
+test('analyzeSkillPremiums: needs a description and at least 10 jobs', () => {
+  expect(analyzeSkillPremiums('', jobs(5, 5, 100, 80))).toEqual([]);
+  expect(analyzeSkillPremiums('python', jobs(4, 5, 100, 80))).toEqual([]);
+});
+
+test('analyzeSkillPremiums: computes the premium for a skill', () => {
+  expect(extractKeywords('python')).toContain('python');
+  const [p] = analyzeSkillPremiums('python', jobs(5, 5, 100000, 80000));
+  expect(p).toEqual({
+    skill: 'python',
+    premiumPercent: 25,
+    avgSalaryWithSkill: 100000,
+    avgSalaryWithoutSkill: 80000,
+    jobsWithSkill: 5,
+    jobsWithoutSkill: 5,
+  });
+});
+
+test('analyzeSkillPremiums: negative premiums are reported too', () => {
+  expect(analyzeSkillPremiums('python', jobs(5, 5, 80000, 100000))[0].premiumPercent).toBe(-20);
+});
+
+test('analyzeSkillPremiums: ignores small groups and differences under 5%', () => {
+  expect(analyzeSkillPremiums('python', jobs(2, 8, 100000, 80000))).toEqual([]); // < 3 with skill
+  expect(analyzeSkillPremiums('python', jobs(8, 2, 100000, 80000))).toEqual([]); // < 3 without
+  expect(analyzeSkillPremiums('python', jobs(5, 5, 102000, 100000))).toEqual([]); // 2% difference
+});
+
+test('analyzeSkillPremiums: returns the 3 largest by absolute premium', () => {
+  const list = [
+    ...Array.from({ length: 3 }, () => ({ title: 'python sql', midpoint: 130000 })),
+    ...Array.from({ length: 3 }, () => ({ title: 'rust docker', midpoint: 90000 })),
+    ...Array.from({ length: 4 }, () => ({ title: 'other', midpoint: 100000 })),
+  ];
+  const result = analyzeSkillPremiums('python sql rust docker', list);
+  expect(result).toHaveLength(3);
+  const sorted = [...result].sort((a, b) => Math.abs(b.premiumPercent) - Math.abs(a.premiumPercent));
+  expect(result).toEqual(sorted);
+});
