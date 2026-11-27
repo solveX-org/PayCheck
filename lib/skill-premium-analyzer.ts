@@ -2,6 +2,7 @@
 
 import type { SkillPremium } from '@/types';
 import { extractKeywords } from './jd-parser';
+import { hasWord } from './keyword-match';
 
 /**
  * Calculate average salary for jobs with and without a specific skill
@@ -18,7 +19,7 @@ function calculateSkillPremium(
   for (const job of jobs) {
     const text = `${job.title} ${job.description || ''}`.toLowerCase();
 
-    if (text.includes(skillLower)) {
+    if (hasWord(text, skillLower)) {
       withSkill.push(job.midpoint);
     } else {
       withoutSkill.push(job.midpoint);

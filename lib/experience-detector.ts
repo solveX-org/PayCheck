@@ -48,10 +48,17 @@ export function extractYearsOfExperience(text: string): {
 
   const normalized = text.toLowerCase();
 
+  // First match of `re` that reads as a requirement, not company history
+  // ("in business for 30 years", "over the last 5 years", "20 years ago").
+  const find = (re: RegExp) =>
+    [...normalized.matchAll(re)].find((m) => {
+      const before = normalized.slice(Math.max(0, m.index - 20), m.index);
+      const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 6);
+      return !/(?:\bfor|nearly|almost|past|last|since|history of|in business)\s*$/.test(before) && !/^\s*ago\b/.test(after);
+    });
+
   // Try range pattern first (e.g., "3-5 years", "3 to 5 years")
-  const rangeMatch = normalized.match(
-    /(\d+)\s*(?:to|-)\s*(\d+)\s*(?:years?|yrs?)/i
-  );
+  const rangeMatch = find(/(\d+)\s*(?:to|-)\s*(\d+)\s*(?:years?|yrs?)/gi);
   if (rangeMatch) {
     return {
       min: parseInt(rangeMatch[1]),
@@ -61,7 +68,7 @@ export function extractYearsOfExperience(text: string): {
   }
 
   // Try "X+ years" pattern
-  const plusMatch = normalized.match(/(\d+)\+\s*(?:years?|yrs?)/i);
+  const plusMatch = find(/(\d+)\+\s*(?:years?|yrs?)/gi);
   if (plusMatch) {
     const years = parseInt(plusMatch[1]);
     return {
@@ -72,7 +79,7 @@ export function extractYearsOfExperience(text: string): {
   }
 
   // Try exact "X years" pattern
-  const exactMatch = normalized.match(/(\d+)\s*(?:years?|yrs?)/i);
+  const exactMatch = find(/(\d+)\s*(?:years?|yrs?)/gi);
   if (exactMatch) {
     const years = parseInt(exactMatch[1]);
     return {

@@ -8,6 +8,7 @@ import {
 import { detectWorkMode, analyzeWorkModes } from '../lib/work-mode-detector.ts';
 import { analyzeSkillPremiums } from '../lib/skill-premium-analyzer.ts';
 import { extractKeywords } from '../lib/jd-parser.ts';
+import { hasWord } from '../lib/keyword-match.ts';
 
 // ---------- years of experience ----------
 
@@ -164,4 +165,50 @@ test('analyzeSkillPremiums: returns the 3 largest by absolute premium', () => {
   expect(result).toHaveLength(3);
   const sorted = [...result].sort((a, b) => Math.abs(b.premiumPercent) - Math.abs(a.premiumPercent));
   expect(result).toEqual(sorted);
+});
+
+// ---------- tightened heuristics ----------
+
+test('skill premiums match whole words: java is not javascript', () => {
+  const list = [
+    ...Array.from({ length: 5 }, () => ({ title: 'javascript developer', midpoint: 100000 })),
+    ...Array.from({ length: 5 }, () => ({ title: 'python developer', midpoint: 80000 })),
+  ];
+  expect(analyzeSkillPremiums('java', list)).toEqual([]);
+});
+
+test('hasWord handles punctuated keywords and word edges', () => {
+  expect(hasWord('c++ engineer', 'c++')).toBe(true);
+  expect(hasWord('node.js developer', 'node.js')).toBe(true);
+  expect(hasWord('javascript developer', 'java')).toBe(false);
+  expect(hasWord('java, python', 'java')).toBe(true);
+});
+
+test('work mode: "distributed" alone is not a remote signal', () => {
+  expect(detectWorkMode('Distributed systems engineer').mode).toBe('Unknown');
+  expect(detectWorkMode('Join our fully distributed team').mode).toBe('Remote');
+});
+
+test('work mode: negated keywords do not count', () => {
+  expect(detectWorkMode('This is not a remote role').mode).toBe('Unknown');
+  expect(detectWorkMode('No remote working available').mode).toBe('Unknown');
+  expect(detectWorkMode('Non-remote position').mode).toBe('Unknown');
+  expect(detectWorkMode('On-site only, no remote').mode).toBe('Onsite');
+  expect(detectWorkMode('Remote working, no travel required').mode).toBe('Remote');
+  expect(detectWorkMode('no hybrid option, fully remote').mode).toBe('Remote');
+});
+
+test('years of experience: company history is not a requirement', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('We have been in business for 30 years')).toEqual(none);
+  expect(extractYearsOfExperience('Serving customers for 25 years')).toEqual(none);
+  expect(extractYearsOfExperience('Founded 20 years ago')).toEqual(none);
+  expect(extractYearsOfExperience('Revenue grew 40% over the last 5 years')).toEqual(none);
+});
+
+test('years of experience: a requirement still wins over earlier company history', () => {
+  expect(extractYearsOfExperience('Established for 30 years. You have 3-5 years of experience.')).toMatchObject({ min: 3, max: 5 });
+  expect(extractYearsOfExperience('Minimum 3 years in a similar role')).toMatchObject({ min: 3, max: 3 });
+  expect(extractYearsOfExperience('At least 5 years experience')).toMatchObject({ min: 5, max: 5 });
+  expect(extractYearsOfExperience('Over 5 years of experience required')).toMatchObject({ min: 5 });
 });

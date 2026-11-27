@@ -10,7 +10,8 @@ const WORK_MODE_KEYWORDS: Record<Exclude<WorkMode, 'Unknown'>, string[]> = {
     'work from home',
     'wfh',
     'home-based',
-    'distributed',
+    'distributed team',
+    'fully distributed',
     'fully remote',
     '100% remote',
     'remote-first',
@@ -65,7 +66,7 @@ export function detectWorkMode(text: string): {
 
   for (const [mode, keywords] of Object.entries(WORK_MODE_KEYWORDS)) {
     for (const keyword of keywords) {
-      if (hasWord(normalized, keyword)) {
+      if (hasWord(normalized, keyword, true)) {
         scores[mode as WorkMode]++;
       }
     }
