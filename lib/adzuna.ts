@@ -73,6 +73,8 @@ export async function getSalaryBand(
       midpoint: (j.salary_min + j.salary_max) / 2,
     }));
 
+  let jdFallback = false;
+
   // If job description is provided, use weighted percentile calculation
   if (jobDescription) {
     const jdKeywords = extractKeywords(jobDescription);
@@ -85,31 +87,29 @@ export async function getSalaryBand(
       weight,
     }));
 
-    if (weighted.length < MIN_LISTINGS) {
-      const result: AdzunaBandResult = { band: null, jobs: [] };
+    if (weighted.length >= MIN_LISTINGS) {
+      const band = computeWeightedBand(weighted);
+      const bandWithMetadata: SalaryBand = {
+        ...band!,
+        metadata: {
+          jobCount: weighted.length,
+          relevanceScore:
+            weighted.reduce((sum, w) => sum + w.weight, 0) / weighted.length,
+        },
+      };
+
+      // Filter jobs to only include those with weight > 0
+      const relevantJobs = scored.map((s) => s.job);
+
+      const result: AdzunaBandResult = {
+        band: bandWithMetadata,
+        jobs: relevantJobs,
+      };
       cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
       return result;
     }
-
-    const band = computeWeightedBand(weighted);
-    const bandWithMetadata: SalaryBand = {
-      ...band!,
-      metadata: {
-        jobCount: weighted.length,
-        relevanceScore:
-          weighted.reduce((sum, w) => sum + w.weight, 0) / weighted.length,
-      },
-    };
-
-    // Filter jobs to only include those with weight > 0
-    const relevantJobs = scored.map((s) => s.job);
-
-    const result: AdzunaBandResult = {
-      band: bandWithMetadata,
-      jobs: relevantJobs,
-    };
-    cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
-    return result;
+    // Description matched too few titles to weight by; use every listing for the role instead.
+    jdFallback = true;
   }
 
   // No job description - use existing simple percentile calculation
@@ -126,6 +126,7 @@ export async function getSalaryBand(
     ...band,
     metadata: {
       jobCount: midpoints.length,
+      ...(jdFallback && { jdFallback }),
     },
   };
 

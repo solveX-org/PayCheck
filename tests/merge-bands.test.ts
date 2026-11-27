@@ -43,3 +43,16 @@ test('getVerdict classifies against p25 / p75 and formats in the country currenc
   expect(v(40000).country).toBe('gb');
   expect(v(40000).explanation).toContain('London, United Kingdom');
 });
+
+test('mergeBands flags jdFallback only when no source applied the description', () => {
+  const fb = (p25: number, p75: number) => ({ band: { p25, p75, metadata: { jobCount: 5, jdFallback: true } }, jobs: [] });
+  expect(mergeBands(fb(1, 2), fb(1, 2))?.metadata?.jdFallback).toBe(true);
+  expect(mergeBands(fb(1, 2), band(1, 2, 5))?.metadata?.jdFallback).toBeFalsy();
+  expect(mergeBands(fb(1, 2), null)?.metadata?.jdFallback).toBe(true);
+});
+
+test('getVerdict surfaces jdFallback in the confidence metrics', () => {
+  const b = { p25: 50000, p75: 70000, metadata: { jobCount: 10, jdFallback: true } };
+  expect(getVerdict('gb', 60000, b, 'Designer', 'London, United Kingdom', null, null).confidence.jdFallback).toBe(true);
+  expect(getVerdict('gb', 60000, { ...b, metadata: { jobCount: 10 } }, 'Designer', 'London', null, null).confidence.jdFallback).toBeFalsy();
+});

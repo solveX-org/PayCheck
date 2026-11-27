@@ -155,3 +155,26 @@ test('Adzuna: with a job description, jobs returned are the relevant ones', asyn
   expect(r.band?.metadata?.jobCount).toBe(5);
   expect(r.jobs.map((j) => j.title)).toEqual(Array(5).fill('React Developer'));
 });
+
+// ---------- JD too narrow: fall back to the plain band ----------
+
+test('Reed: a description that matches too few titles falls back to all listings and says so', async () => {
+  fetchMock.mockReturnValue(ok({ results: annual.map(([a, b]) => reedJob(a, b, 'Designer')) }));
+  const r = await (await loadReed())('Designer', 'London', 'react developer');
+  expect(r.band).toMatchObject({ p25: 55000, p75: 75000, metadata: { jobCount: 5, jdFallback: true } });
+  expect(r.jobs).toHaveLength(5);
+});
+
+test('Adzuna: a description that matches too few titles falls back to all listings and says so', async () => {
+  fetchMock.mockReturnValue(ok({ results: annual.map(([a, b]) => adzunaJob(a, b, 'Designer')) }));
+  const r = await (await loadAdzuna())('gb', 'Designer', 'London', 'react developer');
+  expect(r.band).toMatchObject({ p25: 55000, p75: 75000, metadata: { jobCount: 5, jdFallback: true } });
+});
+
+test('no fallback flag when the description matched enough titles or none was given', async () => {
+  fetchMock.mockReturnValue(ok({ results: annual.map(([a, b]) => adzunaJob(a, b, 'React Developer')) }));
+  const matched = await (await loadAdzuna())('gb', 'Developer', 'London', 'react developer');
+  expect(matched.band?.metadata?.jdFallback).toBeUndefined();
+  const plain = await (await loadAdzuna())('gb', 'Developer', 'Leeds');
+  expect(plain.band?.metadata?.jdFallback).toBeUndefined();
+});

@@ -37,9 +37,38 @@ const SENIORITY_KEYWORDS: Record<Exclude<SeniorityLevel, 'Unknown'>, string[]> =
 };
 
 const COMPANY_CLAIM =
-  /\bwe(?:'ve|'re)\b|\bwe\s+(?:have|has|had|are|were|been)\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
+  /\bwe(?:['’]ve|['’]re)\b|\bwe\s+(?:have|has|had|are|were|been|bring|help|offer|provide|deliver|serve|specialis?e|pride|built|build|work)\b|\bour\s+(?:team|company|firm|business|experts?|clients?|customers?|history|experience)\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
 const CANDIDATE_ASK =
-  /\b(?:require[sd]?|requirements?|must|needs?|looking for|seeking|ideal(?:ly)?|minimum|at least|you|candidates?|applicants?|should|bring|successful)\b/;
+  /\b(?:require[sd]?|requirements?|must|needs?|looking for|seeking|hiring|ideal(?:ly)?|minimum|at least|candidates?|applicants?|should|successful)\b|\byou(?:['’]ll|['’]ve|\s+(?:have|bring|will|should|must|need|possess|hold|are|already|can))\b/;
+
+// Sentence ends ('.' inside "2.5" is not one) and the finer clause breaks inside a sentence.
+const SENTENCE_END = /[!?;\n]|\.(?!\d)/g;
+const CLAUSE_END = /[!?;\n,:()—–]|\.(?!\d)|\s(?:and|but|while|whereas|which|so)\s/g;
+
+// The stretch of `text` around `index` that lies between two matches of `boundary`.
+function around(text: string, boundary: RegExp, index: number): string {
+  let start = 0;
+  let end = text.length;
+  for (const b of text.matchAll(boundary)) {
+    if (b.index < index) start = b.index + b[0].length;
+    else {
+      end = b.index;
+      break;
+    }
+  }
+  return text.slice(start, end);
+}
+
+// "We have 30 years of experience" describes the company, not the candidate. Judge the clause
+// the number sits in; if that clause says nothing either way, judge its sentence.
+function isCompanyClaim(text: string, index: number): boolean {
+  const clause = around(text, CLAUSE_END, index);
+  const claim = COMPANY_CLAIM.test(clause);
+  const ask = CANDIDATE_ASK.test(clause);
+  if (claim || ask) return claim && !ask;
+  const sentence = around(text, SENTENCE_END, index);
+  return COMPANY_CLAIM.test(sentence) && !CANDIDATE_ASK.test(sentence);
+}
 
 /**
  * Extract years of experience from text
@@ -55,23 +84,13 @@ export function extractYearsOfExperience(text: string): {
 
   // First match of `re` that reads as a requirement, not company history
   // ("in business for 30 years", "over the last 5 years", "20 years ago").
-  // Sentence boundaries (a '.' inside "2.5" is not one).
-  const bounds = [-1, ...[...normalized.matchAll(/[!?;\n]|\.(?!\d)/g)].map((b) => b.index), normalized.length];
-  const sentenceAt = (i: number) => {
-    const end = bounds.findIndex((b) => b >= i);
-    return normalized.slice(bounds[end - 1] + 1, bounds[end]);
-  };
-
   const find = (re: RegExp) =>
     [...normalized.matchAll(re)].find((m) => {
       const before = normalized.slice(Math.max(0, m.index - 20), m.index);
       const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 6);
       if (/(?:\bfor|nearly|almost|past|last|since|history of|in business)\s*$/.test(before)) return false;
       if (/^\s*ago\b/.test(after)) return false;
-      // "We have over 30 years of experience..." describes the company, unless the
-      // same sentence also asks something of the candidate.
-      const sentence = sentenceAt(m.index);
-      return !(COMPANY_CLAIM.test(sentence) && !CANDIDATE_ASK.test(sentence));
+      return !isCompanyClaim(normalized, m.index);
     });
 
   // Try range pattern first (e.g., "3-5 years", "3 to 5 years")

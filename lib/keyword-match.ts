@@ -6,13 +6,21 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const NEGATION =
   /(?:^|[^a-z])(?:no|not|non|without|never|neither)(?:\s+(?:a|an|any|fully))?[\s-]*(?:[a-z-]+(?:\s[a-z-]+)?\s*(?:\/|\bor\b|\bnor\b)\s*)*$/;
 
+// "remote working isn't offered", "remote work is not available", "remote unavailable".
+// A bare "remote, not hybrid" is not matched: there the "not" belongs to the next word.
+const UNAVAILABLE =
+  /^\s+(?:(?:working|work|option|options|arrangements?)\s+)?(?:(?:is|are|was|will be)\s+(?:not|never)\b|(?:isn|aren|won|can)['’]t\b|cannot be\b|(?:is\s+|are\s+)?(?:un|not\s)available\b|not\s+(?:offered|possible|permitted|allowed|supported)\b)/;
+
 // Whole-word match: "intern" must not match "internal", nor "lead" "leadership".
-// `text` must already be lower-case. With `skipNegated`, an occurrence directly
-// preceded by a negation ("no remote") does not count.
+// `text` must already be lower-case. With `skipNegated`, an occurrence that is negated
+// ("no remote", "remote isn't offered") does not count.
 export function hasWord(text: string, keyword: string, skipNegated = false): boolean {
   const re = new RegExp(`(?<![a-z0-9])${escape(keyword)}(?![a-z0-9])`, 'g');
   for (const m of text.matchAll(re)) {
-    if (!skipNegated || !NEGATION.test(text.slice(Math.max(0, m.index - 40), m.index))) return true;
+    if (!skipNegated) return true;
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    if (!NEGATION.test(before) && !UNAVAILABLE.test(after)) return true;
   }
   return false;
 }

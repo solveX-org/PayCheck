@@ -263,3 +263,29 @@ test('extractKeywords matches whole words: javascript does not yield java', () =
   expect(extractKeywords('Rust and trust')).toContain('rust');
   expect(extractKeywords('We trust our team')).not.toContain('rust');
 });
+
+// ---------- second pass of tightening ----------
+
+test('years of experience: judged per clause, so a claim and a requirement can share a sentence', () => {
+  expect(extractYearsOfExperience('We have 30 years of experience and you must have 5+ years')).toMatchObject({ min: 5, max: null });
+  expect(extractYearsOfExperience('We help you grow, with 20 years of experience in the market')).toEqual({ min: null, max: null, confidence: 'Low' });
+  expect(extractYearsOfExperience("You'll bring 4 years of experience, while we have 40 years in the market")).toMatchObject({ min: 4, max: 4 });
+});
+
+test('work mode: a mode stated as unavailable does not count', () => {
+  expect(detectWorkMode("Remote working isn't offered").mode).toBe('Unknown');
+  expect(detectWorkMode('Remote work is not available').mode).toBe('Unknown');
+  expect(detectWorkMode('Remote is not an option, on-site only').mode).toBe('Onsite');
+  expect(detectWorkMode('Remote working unavailable').mode).toBe('Unknown');
+  expect(detectWorkMode("Hybrid role, remote work isn't possible").mode).toBe('Hybrid');
+  expect(detectWorkMode('Remote, not hybrid').mode).toBe('Remote'); // "not" belongs to hybrid
+});
+
+test('skill premiums ignore work modes, seniority, role words and year counts', () => {
+  const list = [
+    ...Array.from({ length: 5 }, () => ({ title: 'senior python developer hybrid 5+ years', midpoint: 100000 })),
+    ...Array.from({ length: 5 }, () => ({ title: 'analyst', midpoint: 80000 })),
+  ];
+  const skills = analyzeSkillPremiums('python hybrid senior developer 5+ years', list).map((p) => p.skill);
+  expect(skills).toEqual(['python']);
+});

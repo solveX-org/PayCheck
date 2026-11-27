@@ -43,6 +43,8 @@ export function mergeBands(
               adzunaBand.metadata?.relevanceScore,
               reedBand.metadata?.relevanceScore,
             ].filter((s): s is number => s !== undefined).length || undefined,
+        jdFallback:
+          (adzunaBand.metadata?.jdFallback && reedBand.metadata?.jdFallback) || undefined,
       },
     };
   }
@@ -93,6 +95,7 @@ function buildConfidenceMetrics(
     adzunaJobs: adzunaResult?.band?.metadata?.jobCount || 0,
     reedJobs: reedResult?.band?.metadata?.jobCount || 0,
     relevanceScore: merged?.metadata?.relevanceScore || 0,
+    jdFallback: merged?.metadata?.jdFallback,
   };
 }
 

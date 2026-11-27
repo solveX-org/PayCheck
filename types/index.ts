@@ -67,6 +67,7 @@ export interface SalaryBand {
   metadata?: {
     jobCount: number;
     relevanceScore?: number;
+    jdFallback?: boolean; // description matched too few listings; band uses all of them
   };
 }
 
@@ -92,6 +93,7 @@ export interface ConfidenceMetrics {
   adzunaJobs: number;
   reedJobs: number;
   relevanceScore: number;
+  jdFallback?: boolean;
 }
 
 export interface ExperienceBreakdown {
