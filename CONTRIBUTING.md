@@ -18,10 +18,11 @@ You need your own API keys: [Adzuna](https://developer.adzuna.com) (all countrie
 
 ```bash
 npm run lint
+npm test      # needs Node 22.6 or later
 npm run build
 ```
 
-Both should pass. Keep changes focused: one fix or feature per PR, with a short description of what and why. If you change how results are calculated, update the methodology page (`app/methodology/page.tsx`) too.
+All three should pass. Add a test in `tests/` when you change calculation logic. Keep changes focused: one fix or feature per PR, with a short description of what and why. If you change how results are calculated, update the methodology page (`app/methodology/page.tsx`) too.
 
 ## Sign off your commits
 

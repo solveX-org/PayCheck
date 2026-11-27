@@ -148,7 +148,7 @@ export const COUNTRIES: Record<CountryCode, CountryConfig> = {
 export const DEFAULT_COUNTRY: CountryCode = 'gb';
 
 export function isCountry(c: unknown): c is CountryCode {
-  return typeof c === 'string' && c in COUNTRIES;
+  return typeof c === 'string' && Object.hasOwn(COUNTRIES, c); // `in` would accept 'constructor', '__proto__'
 }
 
 export function formatMoney(amount: number, country: CountryCode = DEFAULT_COUNTRY): string {
