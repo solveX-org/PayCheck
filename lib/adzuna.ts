@@ -77,12 +77,13 @@ export async function getSalaryBand(
   if (jobDescription) {
     const jdKeywords = extractKeywords(jobDescription);
 
-    const weighted: WeightedSalary[] = jobsData
-      .map((j) => ({
-        midpoint: j.midpoint,
-        weight: calculateRelevance(j.title, jdKeywords),
-      }))
+    const scored = jobsData
+      .map((job) => ({ job, weight: calculateRelevance(job.title, jdKeywords) }))
       .filter((s) => s.weight > 0); // Include all jobs with any keyword match
+    const weighted: WeightedSalary[] = scored.map(({ job, weight }) => ({
+      midpoint: job.midpoint,
+      weight,
+    }));
 
     if (weighted.length < MIN_LISTINGS) {
       const result: AdzunaBandResult = { band: null, jobs: [] };
@@ -101,7 +102,7 @@ export async function getSalaryBand(
     };
 
     // Filter jobs to only include those with weight > 0
-    const relevantJobs = jobsData.filter((_, i) => weighted[i]?.weight > 0);
+    const relevantJobs = scored.map((s) => s.job);
 
     const result: AdzunaBandResult = {
       band: bandWithMetadata,
