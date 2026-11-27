@@ -7,7 +7,7 @@ import {
 } from '../lib/experience-detector.ts';
 import { detectWorkMode, analyzeWorkModes } from '../lib/work-mode-detector.ts';
 import { analyzeSkillPremiums } from '../lib/skill-premium-analyzer.ts';
-import { extractKeywords, calculateRelevance } from '../lib/jd-parser.ts';
+import { extractKeywords, extractSkills, calculateRelevance } from '../lib/jd-parser.ts';
 import { hasWord } from '../lib/keyword-match.ts';
 
 // ---------- years of experience ----------
@@ -288,4 +288,45 @@ test('skill premiums ignore work modes, seniority, role words and year counts', 
   ];
   const skills = analyzeSkillPremiums('python hybrid senior developer 5+ years', list).map((p) => p.skill);
   expect(skills).toEqual(['python']);
+});
+
+// ---------- third pass ----------
+
+test('years of experience: more company wording, and recruiter phrasing as requirements', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('Backed by 20 years of experience, our clients trust us')).toEqual(none);
+  expect(extractYearsOfExperience('Trusted by banks for 20 years of excellence')).toEqual(none);
+  expect(extractYearsOfExperience('Our client, a bank, wants a developer with 5 years of experience')).toMatchObject({ min: 5 });
+  expect(extractYearsOfExperience('Our ideal candidate has 4 years of experience')).toMatchObject({ min: 4 });
+  expect(extractYearsOfExperience('5 years of experience is essential')).toMatchObject({ min: 5 });
+});
+
+test('work mode: refusals and "no longer" do not count', () => {
+  expect(detectWorkMode("We don't allow remote working").mode).toBe('Unknown');
+  expect(detectWorkMode('We do not offer remote work, on-site only').mode).toBe('Onsite');
+  expect(detectWorkMode('Unable to offer hybrid working').mode).toBe('Unknown');
+  expect(detectWorkMode('This position is no longer remote').mode).toBe('Unknown');
+  expect(detectWorkMode('We offer remote working').mode).toBe('Remote');
+  expect(detectWorkMode('We allow hybrid working').mode).toBe('Hybrid');
+});
+
+test('extractSkills returns only skills, not roles, work modes or year counts', () => {
+  const skills = extractSkills('Senior Python developer, hybrid, 5+ years, React Native, leadership');
+  expect(skills).toEqual(expect.arrayContaining(['python', 'react native']));
+  for (const notSkill of ['senior', 'developer', 'hybrid', '5+ years', 'leadership']) {
+    expect(skills).not.toContain(notSkill);
+  }
+  expect(extractSkills('')).toEqual([]);
+});
+
+test('years of experience: each company marker works on its own', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('Backed by 20 years of experience in the market')).toEqual(none); // "backed by" only
+  expect(extractYearsOfExperience('Our designers average 10 years of experience')).toEqual(none); // "our" only
+});
+
+test('work mode: negations written without an apostrophe still count', () => {
+  expect(detectWorkMode('Remote working isnt offered').mode).toBe('Unknown');
+  expect(detectWorkMode('We dont allow remote working').mode).toBe('Unknown');
+  expect(detectWorkMode('We cant offer hybrid').mode).toBe('Unknown');
 });

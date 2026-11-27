@@ -2,8 +2,8 @@
 
 import { hasWord } from './keyword-match';
 
-// Common technology terms and skills
-const TECH_TERMS = [
+// Technology terms and skills ('go' is left out: it is also the English word, use 'golang')
+const SKILL_TERMS = [
   'typescript',
   'javascript',
   'react',
@@ -19,7 +19,6 @@ const TECH_TERMS = [
   'c#',
   'ruby',
   'php',
-  // 'go' is left out: it is also the English word ("go-to-market"); use 'golang'.
   'golang',
   'rust',
   'sql',
@@ -132,6 +131,11 @@ const TECH_TERMS = [
   'confluence',
   'notion',
   'slack',
+];
+
+// Words useful for matching titles and descriptions, but not skills worth pricing:
+// work modes, seniority, role names, company type, education, soft skills
+const CONTEXT_TERMS = [
   'teams',
   'communication',
   'leadership',
@@ -181,10 +185,10 @@ const TECH_TERMS = [
   'ecommerce',
 ];
 
+const TECH_TERMS = [...SKILL_TERMS, ...CONTEXT_TERMS];
+
 // Regex patterns for multi-word phrases
-const MULTI_WORD_PATTERNS = [
-  /\d+\+?\s*years?/gi, // "5+ years", "3 years"
-  /\d+\+?\s*months?/gi, // "6+ months", "12 months"
+const SKILL_PHRASES = [
   /react\s+native/gi,
   /machine\s+learning/gi,
   /data\s+science/gi,
@@ -196,14 +200,22 @@ const MULTI_WORD_PATTERNS = [
   /ux\s+research/gi,
   /user\s+research/gi,
   /a\/b\s+testing/gi,
-  /cross[\s-]?functional/gi,
   /ethical\s+hacking/gi,
   /penetration\s+testing/gi,
   /ci\/cd/gi,
+];
+
+const CONTEXT_PHRASES = [
+  /\d+\+?\s*years?/gi, // "5+ years", "3 years"
+  /\d+\+?\s*months?/gi, // "6+ months", "12 months"
+  /cross[\s-]?functional/gi,
   /bachelor'?s?\s+degree/gi,
   /master'?s?\s+degree/gi,
   /phd/gi,
 ];
+
+const matchPhrases = (text: string, patterns: RegExp[]) =>
+  patterns.flatMap((p) => (text.match(p) || []).map((m) => m.trim().replace(/\s+/g, ' ')));
 
 /**
  * Extract keywords from text (job description or job title)
@@ -216,21 +228,54 @@ export function extractKeywords(text: string): string[] {
 
   const normalized = text.toLowerCase().trim();
 
-  // Extract multi-word phrases first
-  const phrases: string[] = [];
-  MULTI_WORD_PATTERNS.forEach((pattern) => {
-    const matches = normalized.match(pattern) || [];
-    phrases.push(...matches.map((m) => m.trim().replace(/\s+/g, ' ')));
-  });
-
-  // Tech terms are matched in the raw text, so c++, c#, node.js survive the punctuation strip above
-  const techKeywords = TECH_TERMS.filter((t) => hasWord(normalized, t));
-
-  // Combine phrases and tech terms
-  const allKeywords = [...phrases, ...techKeywords];
+  // Terms are matched in the raw text, so c++, c#, node.js are found
+  const found = [
+    ...matchPhrases(normalized, [...CONTEXT_PHRASES, ...SKILL_PHRASES]),
+    ...TECH_TERMS.filter((t) => hasWord(normalized, t)),
+  ];
 
   // Return unique keywords
-  return [...new Set(allKeywords)];
+  return [...new Set(found)];
+}
+
+/**
+ * Only the skills in `text`: no work modes, seniority, role names, education or year counts.
+ * Used where a keyword is priced (skill premiums); extractKeywords is for matching.
+ */
+export function extractSkills(text: string): string[] {
+  if (!text || typeof text !== 'string') {
+    return [];
+  }
+
+  const normalized = text.toLowerCase().trim();
+  return [
+    ...new Set([
+      ...matchPhrases(normalized, SKILL_PHRASES),
+      ...SKILL_TERMS.filter((t) => hasWord(normalized, t)),
+    ]),
+  ];
+}
+
+/**
+ * Weight listings by how well they match a job description's keywords.
+ * Titles first; if too few titles match, match against title + description text.
+ * Returns null when even that finds fewer than `minListings` (caller falls back to all listings).
+ */
+export function scoreListings<T extends { title: string; description?: string }>(
+  jobs: T[],
+  jdKeywords: string[],
+  minListings: number
+): Array<{ job: T; weight: number }> | null {
+  const score = (text: (j: T) => string) =>
+    jobs
+      .map((job) => ({ job, weight: calculateRelevance(text(job), jdKeywords) }))
+      .filter((s) => s.weight > 0);
+
+  const byTitle = score((j) => j.title);
+  if (byTitle.length >= minListings) return byTitle;
+
+  const byText = score((j) => `${j.title} ${j.description ?? ''}`);
+  return byText.length >= minListings ? byText : null;
 }
 
 /**

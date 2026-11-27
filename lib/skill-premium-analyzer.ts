@@ -1,19 +1,8 @@
 // Skill Premium Analysis - Calculate salary premiums for specific skills
 
 import type { SkillPremium } from '@/types';
-import { extractKeywords } from './jd-parser';
+import { extractSkills } from './jd-parser';
 import { hasWord } from './keyword-match';
-
-// Keywords the parser knows for matching titles, but that are not skills worth pricing.
-const NOT_SKILLS = new Set([
-  'remote', 'hybrid', 'onsite',
-  'senior', 'junior', 'mid-level', 'lead', 'principal', 'architect', 'head', 'vp', 'cto', 'ceo',
-  'engineer', 'developer', 'designer', 'analyst', 'manager', 'director',
-  'startup', 'scale-up', 'enterprise', 'saas', 'b2b', 'b2c', 'fintech', 'healthtech', 'edtech', 'ecommerce',
-  'bachelor', 'master', 'phd', 'degree', 'certification', 'certified', 'professional',
-  'communication', 'leadership', 'management', 'mentoring', 'coaching', 'hiring', 'recruitment',
-  'stakeholder', 'cross-functional', 'collaboration', 'teams',
-]);
 
 /**
  * Calculate average salary for jobs with and without a specific skill
@@ -77,9 +66,7 @@ export function analyzeSkillPremiums(
   }
 
   // Extract skills from JD
-  const skills = extractKeywords(jobDescription).filter(
-    (k) => !NOT_SKILLS.has(k) && !/^\d/.test(k) // "5+ years" is not a skill
-  );
+  const skills = extractSkills(jobDescription);
 
   if (skills.length === 0) {
     return [];

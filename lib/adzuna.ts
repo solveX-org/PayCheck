@@ -3,7 +3,7 @@ import type {
   SalaryBand,
   WeightedSalary,
 } from '@/types';
-import { extractKeywords, calculateRelevance } from './jd-parser';
+import { extractKeywords, scoreListings } from './jd-parser';
 import { COUNTRIES, type CountryCode } from './countries';
 import { computeWeightedBand } from './weighted-percentile';
 
@@ -79,15 +79,13 @@ export async function getSalaryBand(
   if (jobDescription) {
     const jdKeywords = extractKeywords(jobDescription);
 
-    const scored = jobsData
-      .map((job) => ({ job, weight: calculateRelevance(job.title, jdKeywords) }))
-      .filter((s) => s.weight > 0); // Include all jobs with any keyword match
-    const weighted: WeightedSalary[] = scored.map(({ job, weight }) => ({
-      midpoint: job.midpoint,
-      weight,
-    }));
+    const scored = scoreListings(jobsData, jdKeywords, MIN_LISTINGS);
 
-    if (weighted.length >= MIN_LISTINGS) {
+    if (scored) {
+      const weighted: WeightedSalary[] = scored.map(({ job, weight }) => ({
+        midpoint: job.midpoint,
+        weight,
+      }));
       const band = computeWeightedBand(weighted);
       const bandWithMetadata: SalaryBand = {
         ...band!,
@@ -108,7 +106,7 @@ export async function getSalaryBand(
       cache.set(key, { data: result, expires: Date.now() + CACHE_TTL_MS });
       return result;
     }
-    // Description matched too few titles to weight by; use every listing for the role instead.
+    // Description matched too few listings to weight by; use every listing for the role instead.
     jdFallback = true;
   }
 

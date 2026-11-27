@@ -28,15 +28,15 @@ const annual = [
   [70000, 80000],
   [80000, 90000],
 ];
-const reedJob = (min: number | null, max: number | null, title = 'Designer') => ({
+const reedJob = (min: number | null, max: number | null, title = 'Designer', description = `${title} description`) => ({
   jobTitle: title,
-  jobDescription: `${title} description`,
+  jobDescription: description,
   minimumSalary: min,
   maximumSalary: max,
 });
-const adzunaJob = (min: number, max: number, title = 'Designer') => ({
+const adzunaJob = (min: number, max: number, title = 'Designer', description = `${title} description`) => ({
   title,
-  description: `${title} description`,
+  description,
   salary_min: min,
   salary_max: max,
 });
@@ -177,4 +177,36 @@ test('no fallback flag when the description matched enough titles or none was gi
   expect(matched.band?.metadata?.jdFallback).toBeUndefined();
   const plain = await (await loadAdzuna())('gb', 'Developer', 'Leeds');
   expect(plain.band?.metadata?.jdFallback).toBeUndefined();
+});
+
+// ---------- JD matched against listing text when titles do not match ----------
+
+test('Adzuna: weights by listing description when no title matches the job description', async () => {
+  const withSkill = annual.map(([a, b]) => adzunaJob(a, b, 'Designer', 'You will use python daily'));
+  const without = [0, 1, 2].map(() => adzunaJob(20000, 30000, 'Designer', 'Pastry and baking'));
+  fetchMock.mockReturnValue(ok({ results: [...without, ...withSkill] }));
+  const r = await (await loadAdzuna())('gb', 'Designer', 'London', 'python');
+  expect(r.band?.metadata?.jdFallback).toBeUndefined();
+  expect(r.band?.metadata?.jobCount).toBe(5);
+  expect(r.jobs).toHaveLength(5);
+  expect(r.band).toMatchObject({ p25: expect.any(Number) });
+  expect(r.band!.p25).toBeGreaterThanOrEqual(45000); // baking listings excluded
+});
+
+test('Reed: weights by listing description when no title matches the job description', async () => {
+  const withSkill = annual.map(([a, b]) => reedJob(a, b, 'Designer', 'You will use python daily'));
+  const without = [0, 1, 2].map(() => reedJob(20000, 30000, 'Designer', 'Pastry and baking'));
+  fetchMock.mockReturnValue(ok({ results: [...without, ...withSkill] }));
+  const r = await (await loadReed())('Designer', 'London', 'python');
+  expect(r.band?.metadata?.jdFallback).toBeUndefined();
+  expect(r.band?.metadata?.jobCount).toBe(5);
+  expect(r.band!.p25).toBeGreaterThanOrEqual(45000);
+});
+
+test('titles still take priority over descriptions when enough of them match', async () => {
+  const titled = annual.map(([a, b]) => adzunaJob(a, b, 'Python Developer', 'nothing relevant'));
+  const textOnly = [0, 1, 2, 3, 4].map(() => adzunaJob(10000 + 0, 12000, 'Designer', 'python everywhere'));
+  fetchMock.mockReturnValue(ok({ results: [...textOnly, ...titled] }));
+  const r = await (await loadAdzuna())('gb', 'Developer', 'London', 'python');
+  expect(r.jobs.map((j) => j.title)).toEqual(Array(5).fill('Python Developer'));
 });

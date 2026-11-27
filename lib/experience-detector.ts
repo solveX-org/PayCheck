@@ -37,9 +37,9 @@ const SENIORITY_KEYWORDS: Record<Exclude<SeniorityLevel, 'Unknown'>, string[]> =
 };
 
 const COMPANY_CLAIM =
-  /\bwe(?:['’]ve|['’]re)\b|\bwe\s+(?:have|has|had|are|were|been|bring|help|offer|provide|deliver|serve|specialis?e|pride|built|build|work)\b|\bour\s+(?:team|company|firm|business|experts?|clients?|customers?|history|experience)\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
+  /\bwe(?:['’]ve|['’]re)\b|\bwe\s+(?:have|has|had|are|were|been|bring|help|offer|provide|deliver|serve|specialis?e|pride|built|build|work)\b|\bour\b|\b(?:backed|trusted)\s+by\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
 const CANDIDATE_ASK =
-  /\b(?:require[sd]?|requirements?|must|needs?|looking for|seeking|hiring|ideal(?:ly)?|minimum|at least|candidates?|applicants?|should|successful)\b|\byou(?:['’]ll|['’]ve|\s+(?:have|bring|will|should|must|need|possess|hold|are|already|can))\b/;
+  /\b(?:require[sd]?|requirements?|must|need(?:s|ed)?|wants?|expects?|prefer(?:s|red)?|essential|mandatory|desirable|looking for|seeking|hiring|ideal(?:ly)?|minimum|at least|candidates?|applicants?|should|successful)\b|\byou(?:['’]ll|['’]ve|\s+(?:have|bring|will|should|must|need|possess|hold|are|already|can))\b/;
 
 // Sentence ends ('.' inside "2.5" is not one) and the finer clause breaks inside a sentence.
 const SENTENCE_END = /[!?;\n]|\.(?!\d)/g;
