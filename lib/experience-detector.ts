@@ -37,7 +37,7 @@ const SENIORITY_KEYWORDS: Record<Exclude<SeniorityLevel, 'Unknown'>, string[]> =
 };
 
 const COMPANY_CLAIM =
-  /\bwe(?:['’]ve|['’]re)\b|\bwe\s+(?:have|has|had|are|were|been|bring|help|offer|provide|deliver|serve|specialis?e|pride|built|build|work)\b|\bour\b|\b(?:backed|trusted)\s+by\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
+  /\bwe(?:['’]ve|['’]re)\b|\bwe\s+(?:have|has|had|are|were|been|bring|help|offer|provide|deliver|serve|specialis?e|pride|built|build|work)\b|\bour\b|\b(?:backed|trusted)\s+by\b|\bmarket\s+leader\b|\bleading\s+(?:provider|supplier|company|firm|agency|consultancy|retailer)\b|\baward[\s-]winning\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
 const CANDIDATE_ASK =
   /\b(?:require[sd]?|requirements?|must|need(?:s|ed)?|wants?|expects?|prefer(?:s|red)?|essential|mandatory|desirable|looking for|seeking|hiring|ideal(?:ly)?|minimum|at least|candidates?|applicants?|should|successful)\b|\byou(?:['’]ll|['’]ve|\s+(?:have|bring|will|should|must|need|possess|hold|are|already|can))\b/;
 
@@ -87,9 +87,11 @@ export function extractYearsOfExperience(text: string): {
   const find = (re: RegExp) =>
     [...normalized.matchAll(re)].find((m) => {
       const before = normalized.slice(Math.max(0, m.index - 20), m.index);
-      const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 6);
+      const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 30);
       if (/(?:\bfor|nearly|almost|past|last|since|history of|in business)\s*$/.test(before)) return false;
       if (/^\s*ago\b/.test(after)) return false;
+      // "20 years of excellence", "12 years and counting", "15 years in the market."
+      if (/^\s*(?:of\s+(?:excellence|history|service|success|growth|trading)|and\s+counting|in\s+the\s+market\s*(?:[,.;!]|$))/.test(after)) return false;
       return !isCompanyClaim(normalized, m.index);
     });
 

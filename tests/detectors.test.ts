@@ -330,3 +330,33 @@ test('work mode: negations written without an apostrophe still count', () => {
   expect(detectWorkMode('We dont allow remote working').mode).toBe('Unknown');
   expect(detectWorkMode('We cant offer hybrid').mode).toBe('Unknown');
 });
+
+// ---------- fourth pass ----------
+
+test('years of experience: marketing phrases around the number are not requirements', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('Leading provider of software with 20 years in the market')).toEqual(none);
+  expect(extractYearsOfExperience('Market leader, 15 years of success')).toEqual(none);
+  expect(extractYearsOfExperience('20 years of excellence')).toEqual(none);
+  expect(extractYearsOfExperience('An award-winning agency, 12 years and counting')).toEqual(none);
+  // requirements with similar wording stay
+  expect(extractYearsOfExperience('You need 5 years in the industry')).toMatchObject({ min: 5 });
+  expect(extractYearsOfExperience('3 years of experience in market research')).toMatchObject({ min: 3 });
+});
+
+test('work mode: "off the table", "out of the question" and "not applicable" negate the mode', () => {
+  expect(detectWorkMode('Remote is off the table').mode).toBe('Unknown');
+  expect(detectWorkMode('Remote working is out of the question').mode).toBe('Unknown');
+  expect(detectWorkMode('Remote working not applicable').mode).toBe('Unknown');
+  expect(detectWorkMode('Hybrid role, remote is off the table').mode).toBe('Hybrid');
+});
+
+test('years of experience: each marketing marker works on its own', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('A market leader with 15 years of operations')).toEqual(none);
+  expect(extractYearsOfExperience('Leading provider with 15 years of operations')).toEqual(none);
+  expect(extractYearsOfExperience('Award-winning studio with 15 years of operations')).toEqual(none);
+  expect(extractYearsOfExperience('12 years and counting')).toEqual(none);
+  expect(extractYearsOfExperience('Strong brand, 20 years in the market.')).toEqual(none);
+  expect(extractYearsOfExperience('You need 4 years in the market research field')).toMatchObject({ min: 4 });
+});

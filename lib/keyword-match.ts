@@ -10,10 +10,11 @@ const NEGATION =
 const REFUSAL =
   /(?:don['’]?t|doesn['’]?t|do not|does not|cannot|can['’]?t|won['’]?t|unable to|not able to)\s+(?:currently\s+|presently\s+)?(?:offer|allow|support|provide|permit|accommodate)\s+(?:any\s+|a\s+)?(?:fully\s+)?$/;
 
-// "remote working isn't offered", "remote work is not available", "remote unavailable".
+// "remote working isn't offered", "remote work is not available", "remote unavailable",
+// "remote is off the table".
 // A bare "remote, not hybrid" is not matched: there the "not" belongs to the next word.
 const UNAVAILABLE =
-  /^\s+(?:(?:working|work|option|options|arrangements?)\s+)?(?:(?:is|are|was|will be)\s+(?:not|never)\b|(?:isn|aren|won|can)['’]?t\b|cannot be\b|(?:is\s+|are\s+)?(?:un|not\s)available\b|not\s+(?:offered|possible|permitted|allowed|supported)\b)/;
+  /^\s+(?:(?:working|work|option|options|arrangements?)\s+)?(?:(?:is|are|was|will be)\s+(?:not|never)\b|(?:isn|aren|won|can)['’]?t\b|cannot be\b|(?:is\s+|are\s+)?(?:un|not\s)available\b|not\s+(?:offered|possible|permitted|allowed|supported|applicable|on\s+offer)\b|(?:is|are)\s+(?:off\s+the\s+table|out\s+of\s+the\s+question)\b)/;
 
 // Whole-word match: "intern" must not match "internal", nor "lead" "leadership".
 // `text` must already be lower-case. With `skipNegated`, an occurrence that is negated
