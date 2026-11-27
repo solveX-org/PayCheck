@@ -1,5 +1,7 @@
 // Job Description Parser - Extract keywords and calculate relevance scores
 
+import { hasWord } from './keyword-match';
+
 // Common technology terms and skills
 const TECH_TERMS = [
   'typescript',
@@ -17,7 +19,7 @@ const TECH_TERMS = [
   'c#',
   'ruby',
   'php',
-  'go',
+  // 'go' is left out: it is also the English word ("go-to-market"); use 'golang'.
   'golang',
   'rust',
   'sql',
@@ -179,95 +181,6 @@ const TECH_TERMS = [
   'ecommerce',
 ];
 
-// Common English stopwords
-const STOPWORDS = [
-  'the',
-  'and',
-  'or',
-  'but',
-  'for',
-  'with',
-  'at',
-  'from',
-  'to',
-  'of',
-  'in',
-  'on',
-  'by',
-  'as',
-  'is',
-  'are',
-  'was',
-  'were',
-  'be',
-  'been',
-  'being',
-  'have',
-  'has',
-  'had',
-  'do',
-  'does',
-  'did',
-  'will',
-  'would',
-  'should',
-  'could',
-  'may',
-  'might',
-  'can',
-  'must',
-  'shall',
-  'a',
-  'an',
-  'this',
-  'that',
-  'these',
-  'those',
-  'it',
-  'its',
-  'they',
-  'them',
-  'their',
-  'we',
-  'our',
-  'you',
-  'your',
-  'he',
-  'she',
-  'his',
-  'her',
-  'me',
-  'my',
-  'i',
-  'who',
-  'what',
-  'where',
-  'when',
-  'why',
-  'how',
-  'all',
-  'each',
-  'every',
-  'both',
-  'few',
-  'more',
-  'most',
-  'other',
-  'some',
-  'such',
-  'no',
-  'not',
-  'only',
-  'own',
-  'same',
-  'so',
-  'than',
-  'too',
-  'very',
-  'just',
-  'about',
-];
-
 // Regex patterns for multi-word phrases
 const MULTI_WORD_PATTERNS = [
   /\d+\+?\s*years?/gi, // "5+ years", "3 years"
@@ -310,16 +223,8 @@ export function extractKeywords(text: string): string[] {
     phrases.push(...matches.map((m) => m.trim().replace(/\s+/g, ' ')));
   });
 
-  // Remove punctuation except hyphens and slashes (for terms like "ci/cd", "full-stack")
-  // Then split into words
-  const words = normalized
-    .replace(/[^\w\s/-]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 2)
-    .filter((w) => !STOPWORDS.includes(w));
-
-  // Filter for tech terms and meaningful words
-  const techKeywords = words.filter((w) => TECH_TERMS.includes(w));
+  // Tech terms are matched in the raw text, so c++, c#, node.js survive the punctuation strip above
+  const techKeywords = TECH_TERMS.filter((t) => hasWord(normalized, t));
 
   // Combine phrases and tech terms
   const allKeywords = [...phrases, ...techKeywords];

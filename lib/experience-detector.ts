@@ -36,6 +36,11 @@ const SENIORITY_KEYWORDS: Record<Exclude<SeniorityLevel, 'Unknown'>, string[]> =
   ],
 };
 
+const COMPANY_CLAIM =
+  /\bwe(?:'ve|'re)\b|\bwe\s+(?:have|has|had|are|were|been)\b|\b(?:been|serving|operating|trading|founded|established|celebrat\w*|history)\b/;
+const CANDIDATE_ASK =
+  /\b(?:require[sd]?|requirements?|must|needs?|looking for|seeking|ideal(?:ly)?|minimum|at least|you|candidates?|applicants?|should|bring|successful)\b/;
+
 /**
  * Extract years of experience from text
  */
@@ -50,11 +55,23 @@ export function extractYearsOfExperience(text: string): {
 
   // First match of `re` that reads as a requirement, not company history
   // ("in business for 30 years", "over the last 5 years", "20 years ago").
+  // Sentence boundaries (a '.' inside "2.5" is not one).
+  const bounds = [-1, ...[...normalized.matchAll(/[!?;\n]|\.(?!\d)/g)].map((b) => b.index), normalized.length];
+  const sentenceAt = (i: number) => {
+    const end = bounds.findIndex((b) => b >= i);
+    return normalized.slice(bounds[end - 1] + 1, bounds[end]);
+  };
+
   const find = (re: RegExp) =>
     [...normalized.matchAll(re)].find((m) => {
       const before = normalized.slice(Math.max(0, m.index - 20), m.index);
       const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 6);
-      return !/(?:\bfor|nearly|almost|past|last|since|history of|in business)\s*$/.test(before) && !/^\s*ago\b/.test(after);
+      if (/(?:\bfor|nearly|almost|past|last|since|history of|in business)\s*$/.test(before)) return false;
+      if (/^\s*ago\b/.test(after)) return false;
+      // "We have over 30 years of experience..." describes the company, unless the
+      // same sentence also asks something of the candidate.
+      const sentence = sentenceAt(m.index);
+      return !(COMPANY_CLAIM.test(sentence) && !CANDIDATE_ASK.test(sentence));
     });
 
   // Try range pattern first (e.g., "3-5 years", "3 to 5 years")

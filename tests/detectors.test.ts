@@ -7,7 +7,7 @@ import {
 } from '../lib/experience-detector.ts';
 import { detectWorkMode, analyzeWorkModes } from '../lib/work-mode-detector.ts';
 import { analyzeSkillPremiums } from '../lib/skill-premium-analyzer.ts';
-import { extractKeywords } from '../lib/jd-parser.ts';
+import { extractKeywords, calculateRelevance } from '../lib/jd-parser.ts';
 import { hasWord } from '../lib/keyword-match.ts';
 
 // ---------- years of experience ----------
@@ -211,4 +211,55 @@ test('years of experience: a requirement still wins over earlier company history
   expect(extractYearsOfExperience('Minimum 3 years in a similar role')).toMatchObject({ min: 3, max: 3 });
   expect(extractYearsOfExperience('At least 5 years experience')).toMatchObject({ min: 5, max: 5 });
   expect(extractYearsOfExperience('Over 5 years of experience required')).toMatchObject({ min: 5 });
+});
+
+// ---------- remaining limits ----------
+
+test('years of experience: company claims are skipped, requirements in other sentences are kept', () => {
+  const none = { min: null, max: null, confidence: 'Low' };
+  expect(extractYearsOfExperience('We have over 30 years of experience helping clients.')).toEqual(none);
+  expect(extractYearsOfExperience("We've been serving customers with 15 years of expertise.")).toEqual(none);
+  expect(extractYearsOfExperience('Over 8 years of experience in the industry (we are a 30 year old firm)')).toEqual(none);
+  expect(extractYearsOfExperience('We have over 30 years of experience. You have 5+ years of experience.')).toMatchObject({ min: 5, max: null });
+  expect(extractYearsOfExperience('We are looking for someone with 5 years experience')).toMatchObject({ min: 5 });
+  expect(extractYearsOfExperience('We require 2-4 years in a similar role')).toMatchObject({ min: 2, max: 4 });
+  expect(extractYearsOfExperience('Our team needs a designer with 3 years of experience')).toMatchObject({ min: 3 });
+  expect(extractYearsOfExperience('Over 5 years of experience in design')).toMatchObject({ min: 5 }); // no company marker
+});
+
+test('work mode: negation covers "or" / "nor" lists but not unrelated clauses', () => {
+  expect(detectWorkMode('No remote or hybrid options available').mode).toBe('Unknown');
+  expect(detectWorkMode('Neither remote nor hybrid, on-site only').mode).toBe('Onsite');
+  expect(detectWorkMode('No travel, fully remote').mode).toBe('Remote');
+  expect(detectWorkMode('No relocation support. Remote or hybrid.').mode).toBe('Remote');
+  expect(detectWorkMode('Not sure about the team size, but the role is hybrid').mode).toBe('Hybrid');
+});
+
+test('extractKeywords keeps punctuated tech terms and ignores the English word "go"', () => {
+  expect(extractKeywords('C++ and C# with Node.js and Next.js')).toEqual(
+    expect.arrayContaining(['c++', 'c#', 'node.js', 'next.js'])
+  );
+  expect(extractKeywords('Go-to-market strategy; go above and beyond')).not.toContain('go');
+  expect(extractKeywords('Backend in golang')).toContain('golang');
+  expect(extractKeywords('React, TypeScript and Python.').sort()).toEqual(['python', 'react', 'typescript']);
+});
+
+test('titles with punctuated tech terms now score as relevant', () => {
+  expect(calculateRelevance('C++ Engineer', extractKeywords('We use C++'))).toBe(1);
+  expect(calculateRelevance('Node.js Developer', extractKeywords('node.js and react'))).toBe(0.5);
+});
+
+test('skill premiums work for punctuated skills like c++', () => {
+  const list = [
+    ...Array.from({ length: 5 }, () => ({ title: 'c++ engineer', midpoint: 100000 })),
+    ...Array.from({ length: 5 }, () => ({ title: 'python developer', midpoint: 80000 })),
+  ];
+  expect(analyzeSkillPremiums('c++', list)[0]?.premiumPercent).toBe(25);
+});
+
+test('extractKeywords matches whole words: javascript does not yield java', () => {
+  expect(extractKeywords('javascript developer')).toContain('javascript');
+  expect(extractKeywords('javascript developer')).not.toContain('java');
+  expect(extractKeywords('Rust and trust')).toContain('rust');
+  expect(extractKeywords('We trust our team')).not.toContain('rust');
 });

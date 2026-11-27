@@ -52,7 +52,6 @@ async function history(
 }
 
 const byChange = (a: Trend, b: Trend) => b.change - a.change;
-const present = (t: Trend | null): t is Trend => t !== null;
 
 // Sequential on purpose: Adzuna throttles bursts, and this only runs once a day per country.
 async function collect(country: CountryCode, jobs: [string, Record<string, string>][]) {
