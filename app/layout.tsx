@@ -9,10 +9,21 @@ const manrope = Manrope({
   variable: '--font-manrope',
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://usepaycheck.com';
+const DESCRIPTION =
+  'Check whether a salary offer is competitive for your role and city in the UK, Canada and the US.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'PayCheck – Is your salary offer competitive?',
-  description:
-    'Check whether a salary offer is competitive for your role and city in the UK.',
+  description: DESCRIPTION,
+  alternates: { canonical: './' }, // resolves per page against metadataBase
+  openGraph: {
+    title: 'PayCheck – Is your salary offer competitive?',
+    description: DESCRIPTION,
+    siteName: 'PayCheck',
+    type: 'website',
+  },
   icons: {
     icon: [
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
